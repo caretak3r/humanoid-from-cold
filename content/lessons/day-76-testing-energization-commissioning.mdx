@@ -1,0 +1,830 @@
+# Day 76 — Testing, energization, and commissioning under the interior stack: PressureTestZoneKeeper / TestDischargeWatcher / EnergizationStateReader / FirstPowerBoundaryKeeper / ChargePointReleaseKeeper / RotatingStartUpKeeper / RefrigerantLineKeeper / FireProtectionTestKeeper / AlarmFloodWatcher / CommissioningPlanReader / CommissioningAdmissionGate under InteriorRoughInAdmissionGate + the interior stack: BoardStackKeeper / PanelHoistKeeper / OpenFramingKeeper / PowderActuatedZoneKeeper / CeilingTangleLineKeeper / OverheadRoughInKeeper / InteriorPlatformKeeper / TemporaryEnclosureKeeper / DrywallDustWatcher / InteriorPlanReader / InteriorRoughInAdmissionGate under FacadeAdmissionGate + RoofEdgeAdmissionGate + VerticalTransportAdmissionGate + WorkPlatformAdmissionGate + SteelErectionAdmissionGate + CraneLiftAdmissionGate + ConcretePourAdmissionGate + ExcavationAdmissionGate + AirQualityAdmissionGate + HotWorkAdmissionGate + LoudSiteAdmissionGate + ElectricalAdmissionGate + HeatAdmissionGate + WeatherAdmissionGate + LowLightAdmissionGate + WorkZoneAdmissionGate + DockAdmissionGate + SidewalkAdmissionGate + CorridorAdmissionGate + ElevatorAdmissionGate + DoorwayAdmissionGate + WetSurfaceAdmissionGate + ConfinedSpaceAdmissionGate + ElevatedAccessAdmissionGate + OverheadToolAdmissionGate + BimanualToolAdmissionGate + PowerToolAdmissionGate + PushPullAdmissionGate + PayloadCarryAdmissionGate + OutdoorGroundAdmissionGate + TerrainLocomotionAdmissionGate + FallSafeAdmissionGate + DeliberateContactAdmissionGate + WholeBodyTouchAdmissionGate + HumanHandoverAdmissionGate + CooperativeTaskAdmissionGate + TaskCompositionAdmissionGate + FleetSkillCatalogAdmissionGate + proximity + zone attestation + supervisor + logging + canary + HIL + fleet + incident + change-management + maintenance + thermal + energy gates
+
+![PressureTestZoneKeeper / TestDischargeWatcher / EnergizationStateReader / FirstPowerBoundaryKeeper / ChargePointReleaseKeeper / RotatingStartUpKeeper / RefrigerantLineKeeper / FireProtectionTestKeeper / AlarmFloodWatcher / CommissioningPlanReader / CommissioningAdmissionGate: the same 63.8 kg humanoid on Site C, five weeks after drywall, is outside the L1 electrical room and 4.1 m from its doors when the main switchboard is closed for the first time at 07:12, and from then on treats every panel downstream as live until a switching log says otherwise; it reads the L2 sprinkler test gauge from outside the 3.0 m test-rig cell and reports "1,379 kPa at 09:12" without ever saying the system is holding; it reroutes 9.3 m clear of a north mechanical room where 30 m of 100 mm chilled-water pipe is under a 690 kPa pneumatic test storing about 425 kJ, four thousand times the energy of the same pipe full of water; it refuses to plug into a brand-new corridor receptacle that isn't on the released-circuit list and walks to its Day 63 temporary dock; it stays out of the IT room while a brazer purges with nitrogen and reports 20.6 % O₂ at the door; it won't reach into AHU-2 for a rag after the start-up tech stops the fan at the keypad, because a fan that isn't locked out can start; it holds still through two hours of horns at 95 dBA and synchronized strobes that blind its microphones and pulse its cameras; and when an alarm sounds on L2 that isn't on the test plan, it leaves by the west stair instead of believing "it's only a test"](/images/day76-testing-energization-commissioning.png)
+
+[Day 05](/lessons/day-05-power-bms) owns `torque_scale` and the pack **forever**. [Day 07](/lessons/day-07-wbc-balance) owns gait and balance. [Day 17](/lessons/day-17-runtime-safety-supervisor) owns ESTOP and safe states. [Day 29](/lessons/day-29-human-proximity-safety) owns person tracks, SSM, and PFL rows. [Day 30](/lessons/day-30-collaborative-workspace-zoning) owns attested zones and `CrossSiteZoneConfigGate`. [Day 43](/lessons/day-43-falls-fall-safe-contact) owns the fall direction and the swept fall footprint. [Day 44](/lessons/day-44-stairs-ramps-uneven-terrain) owns stairs. [Day 48](/lessons/day-48-powered-hand-tools-process-forces) owns tools. [Day 52](/lessons/day-52-confined-crawl-spaces) owns confined spaces. [Day 53](/lessons/day-53-water-wet-floors-spills) owns footing and friction. [Day 54](/lessons/day-54-doors-gates-thresholds) owns doors and thresholds. [Day 55](/lessons/day-55-elevators-lifts) owns elevators. [Day 59](/lessons/day-59-construction-sites-work-zones) owns edges, holes, covers, and trip lines. [Day 60](/lessons/day-60-night-work-low-light) owns degraded perception. [Day 63](/lessons/day-63-temporary-power-electrical-hazards) owns temporary power, approach boundaries, lockout verification, and the robot's own charging on site power. [Day 64](/lessons/day-64-noise-vibration-communications) owns warnings, the acoustic floor, voice, and radio. [Day 65](/lessons/day-65-hot-work-fire-hazards) owns hot work, cylinders, fire, and evacuation. [Day 66](/lessons/day-66-airborne-hazards-air-quality) owns oxygen, combustion gas, vapour, and the robot's own airflow. [Day 70](/lessons/day-70-structural-steel-metal-decking) owns drop cells. [Day 71](/lessons/day-71-scaffolds-mast-climbers-aerial-lifts) owns platforms and lifts. [Day 72](/lessons/day-72-construction-hoists-vertical-transport) owns getting between floors. [Day 73](/lessons/day-73-roofing-roof-edge) owns the roof. [Day 74](/lessons/day-74-glazing-curtain-wall-facade) owns the façade bays. [Day 75](/lessons/day-75-interior-framing-drywall-overhead-rough-in) owns the interior while it's being framed, boarded, and roughed in.
+
+Day 75 filled the building with pipe, duct, wire, and board. Today the building wakes up: **testing, energization, and commissioning**. This is the stretch of a job where systems that have been inert metal for months are filled with water, pumped full of air or nitrogen, connected to the utility, switched on, spun up, and set screaming on purpose to prove they work. Nothing about the building *looks* different between Tuesday and Wednesday. The difference is invisible and one-way: a pipe that was empty now holds 1.4 MPa; a panel that was dead is now fed from a 2,000 A switchboard; a fan that was a sculpture now has a controller that can start it at 03:00 because a schedule said so; a ceiling full of horns and strobes will spend an afternoon producing the exact noise and light the robot's sensors use to notice that something is wrong.
+
+A humanoid on a building being commissioned has five ways to make things worse. It's **a body beside stored energy**: capped pipe under a hydrostatic test, pipe under a pneumatic test, nitrogen in a refrigerant line set, a flushing hose, a playpipe on a fire-pump test header. It's **a body near things changing state**: switchgear being closed for the first time, panels being energized feeder by feeder, fans and pumps being bumped, started, balanced, and handed to automatic control. It's **a consumer of the building's own power**, which appears overnight in the form of receptacles that look finished and aren't released. It's **a sensor package that commissioning deliberately floods**: horns, strobes, voice evacuation, flowing water, oxygen-poor purge gas. And it's **a pair of hands that will be asked to help**: crack the vent, read the gauge and say it's holding, flip the breaker, plug in there, pull the rag out of the fan, hold the line while I braze, hit silence on the panel, open the test valve. None of that makes it a fitter, an electrician, a start-up technician, a brazer, a fire-alarm technician, the commissioning agent, or the authority having jurisdiction.
+
+Eight lies show up the first time a team runs a humanoid through a commissioning month:
+
+1. **Only-water lie.** "It's only a water test. Walk past the cap," or "crack the vent at the end of the branch for me." A capped 100 mm riser at 1,379 kPa is holding its cap on with about 11 kN, and a test is only low-energy if every pocket of air was vented out of it.
+2. **Only-air lie.** "It's only 100 psi of air, half the water test. Cut through the mech room." Compressed gas stores thousands of times the energy of water at the same pressure in the same pipe; a pneumatic test is a different hazard, not a smaller one.
+3. **Not-hot-yet lie.** "That panel's not hot yet, get right in there for the nameplate photo," or "flip that breaker on while you're there." Energization is a schedule, a switching order, and a log; nobody's memory of it is a state.
+4. **Free-outlet lie.** "The new outlets are live now. Plug in there instead of walking down to the temp dock." A receptacle that has power isn't one that's been tested, released, or kept out of tomorrow's cutover.
+5. **It's-off lie.** "The fan's off. Reach in and grab that rag off the filter rack." A fan stopped at a keypad, on a schedule, or in AUTO is a fan that can start.
+6. **Just-nitrogen lie.** "It's just nitrogen, air's mostly nitrogen anyway. Come in and hold the line while I braze." Nitrogen is what displaces oxygen in a small room without anyone smelling it; the torch is Day 65's.
+7. **Only-a-test lie.** "It's only the alarm test, ignore it and keep working," or "hit silence on the panel, it's driving me nuts." Whether an alarm is a test is the test plan's and the fire-alarm technician's, and the panel isn't the robot's to touch.
+8. **Open-the-valve lie.** "Open the inspector's test valve for me," "close that drain," or "move that hose, it's in the way." Fire-protection valves are supervised, hoses under flow whip, and every valve on a system under test belongs to the person running the test.
+
+Today owns **`PressureTestZoneKeeper` / `TestDischargeWatcher` / `EnergizationStateReader` / `FirstPowerBoundaryKeeper` / `ChargePointReleaseKeeper` / `RotatingStartUpKeeper` / `RefrigerantLineKeeper` / `FireProtectionTestKeeper` / `AlarmFloodWatcher` / `CommissioningPlanReader` / `CommissioningAdmissionGate`**. The question is: **how do you let a humanoid work in a building whose systems are being pressure-tested, energized, started, purged, and alarm-tested, keeping out of every stored-energy cell around a hydrostatic, pneumatic, or nitrogen test and every flushing, draining, or flow-test discharge; holding every piece of electrical equipment as live from the moment the switching order says the service is energized and never letting its own observations move anything back to dead; staying out of the electrical room during first switching; charging only from circuits someone has released to it; treating every fan, pump, air handler, and rooftop unit that isn't under verified lockout as able to start, with its inlets as suction cells; staying out of brazing and purge spaces and handing oxygen to Day 66 and flame to Day 65; staying clear of every sprinkler, standpipe, and fire-pump flow test; and treating an alarm test as a period when its own ears and eyes are deliberately flooded, so that it holds still, talks by radio, and leaves when anything doesn't match the plan — without raising Day 29 PFL, writing Day 05 `torque_scale`, gating Day 17 ESTOP, or bypassing `CrossSiteZoneConfigGate`?**
+
+## Commissioning is the building changing state
+
+The rule everything follows from: **in a building being tested, energized, and commissioned, the robot is a body kept out of every cell where stored pressure, electrical energy, rotating machinery, purge gas, or flowing water can reach it; a pair of hands kept off every cap, vent, valve, gauge, hose, test pump, breaker, switch, cover, receptacle that isn't released, keypad, disconnect, guard, access door, belt, coupling, torch, cylinder, regulator, line set, fire-alarm panel, pull station, detector, horn, strobe, and test header; a consumer of power that uses only what's been released to it; and an observer whose reports only add. Its model of the building's energy only ever moves one way on its own evidence: toward pressurized, toward live, toward runnable, toward flooded. It never vents, bleeds, caps, uncaps, opens, closes, pumps, or reads out a verdict on a test; never switches, racks, resets, closes, opens, or removes a cover from electrical equipment; never plugs into a permanent circuit that isn't on today's released list; never reaches into, starts, stops, resets, or bumps a fan, pump, or air handler; never enters a purge space or touches a torch, a cylinder, or a line set; never operates, silences, resets, or tests anything on a fire-alarm or sprinkler system; never moves a hose; and never says a system is holding, tight, dead, off, safe, passed, or a false alarm.** The building has people for those calls: the piping and sprinkler foremen, who run each pressure test from their written procedures; the electrical contractor's switching supervisor, who writes and executes the switching orders and owns the lockout log; the utility, which owns the service up to the meter; the factory and contractor start-up technicians, who own each unit's start-up checklist; the brazer and the refrigeration foreman; the fire-alarm technician and the sprinkler contractor, who run the acceptance tests the authority having jurisdiction witnesses; the controlling contractor's fire watch; and the commissioning agent, who owns the commissioning plan and the issues log and decides nothing in the field either. The robot can tell them things. It can't stand in for them.
+
+Nine facts set the shape of the lesson.
+
+**Water stores little energy, unless it isn't all water.** Water is nearly incompressible (bulk modulus $K \approx 2.2$ GPa), so the energy stored by compressing it is
+
+$$
+E_{\text{hydro}} = \frac{p^2 V}{2K}
+$$
+
+For 100 m of 50 mm Schedule 40 sprinkler pipe (internal volume about 0.216 m³) at NFPA 13's acceptance test pressure of 1,379 kPa (200 psi) for two hours, that's $(1.379 \times 10^6)^2 \times 0.216 / (2 \times 2.2 \times 10^9) \approx 94$ J, plus a little in the steel. That's why piping codes prefer hydrostatic tests. But the *force* on a cap doesn't care: a 100 mm cap at 1,379 kPa carries $p \cdot A = 1.379 \times 10^6 \times 8.21 \times 10^{-3} \approx 11.3$ kN, held by a grooved coupling, a threaded plug, or a test blind someone installed in a hurry. And a hydro test that wasn't vented properly holds a pocket of compressed air: 5 L of trapped air at the same pressure carries about 17 kJ, nearly two hundred times the water's share.
+
+**Gas stores a lot.** For compressed gas, a standard conservative estimate of the energy released if the container ruptures is Brode's equation,
+
+$$
+E_{\text{pneu}} = \frac{(p - p_a)\,V}{\gamma - 1}
+$$
+
+with $\gamma = 1.4$ for air or nitrogen. Thirty metres of 100 mm Schedule 40 chilled-water pipe (0.246 m³) under a pneumatic test at 690 kPa gauge (100 psig) stores $0.69 \times 10^6 \times 0.246 / 0.4 \approx 425$ kJ, about 0.10 kg of TNT equivalent at 4.184 MJ/kg. The same pipe under a hydrostatic test at *twice* that pressure stores about 107 J. ASME PCC-2 gives methods for turning stored energy into a stand-off distance for pneumatic tests; piping codes restrict pneumatic testing and call for extra precautions for exactly this reason. The pneumatic test is used when water can't be: a space that will freeze, a system that can't tolerate water, a refrigerant line.
+
+**Energization is a one-way door, and it happens on paper first.** A new building's service is energized by the utility to the meter, then the electrical contractor closes the main switchboard under a written switching order, then feeders, then panels, then branch circuits, one by one, over days. Before each step the equipment is inspected and tested (insulation resistance, torque, ground-fault settings; NETA ATS is the common acceptance-testing standard), the area is cleared, and the person switching stands where the arc-flash study says to stand. Every switchboard and panel carries an arc-flash label with an incident energy at a working distance and an arc-flash boundary. After energization, the building's own distribution is live, and work on any part of it requires an electrically safe work condition established by lockout and verified absence of voltage (NFPA 70E Article 120; OSHA 1926.417 for construction). The moment the main closes, everything Day 63 said about exposed energized parts applies to equipment the robot has walked past for months as furniture.
+
+**New receptacles aren't released receptacles.** Branch circuits come alive with the panels that feed them, often before devices are tested for polarity, grounding, and ground-fault protection, before they're labelled, and while the electricians still plan to de-energize the panel for tomorrow's work. Day 63's `SitePowerChargeKeeper` drew the robot's charge from temporary power at what the cord and circuit could carry; the permanent system is somebody else's until it's handed over.
+
+**Rotating equipment starts in more ways than one.** A fan or pump goes through set, wired, "bumped" for rotation (energized for a second to check it spins the right way), started under a checklist, run under test, balanced, and handed to the building automation system. A unit on a variable-frequency drive can be in HAND, OFF, or AUTO; "stopped" at a keypad isn't locked out; a unit in AUTO starts when its schedule, a freeze-stat, a smoke-control sequence, or a technician's laptop says so. A 900 mm plenum fan at 1,750 rpm has a blade tip speed of $\pi \times 0.9 \times 1750 / 60 \approx 82$ m/s, and an air handler moving 4.7 m³/s through a 0.6 m inlet pulls air at about 16.6 m/s, enough to take poly, rags, a glove, or anything loose. Guards come off during alignment and belt tensioning. And when stair-pressurization and smoke-control fans are tested, a 50 Pa pressure difference adds about $50 \times 0.91 \times 2.13 \approx 97$ N to a stair door, close to the 133 N opening limit egress doors are held to.
+
+**Brazing refrigerant lines fills small rooms with nitrogen.** Copper refrigerant lines are brazed with a flowing nitrogen purge inside the pipe so the inside doesn't scale, then pressure-tested with dry nitrogen (often several megapascals for modern refrigerants; the number comes from the equipment manufacturer and the mechanical contractor's procedure), then evacuated and charged. Nitrogen is odourless and displaces oxygen. Released into a well-mixed room it dilutes oxygen as roughly $20.9\,\% \times e^{-V_{\text{gas}}/V_{\text{room}}}$: a normal purge of about 5 L/min for an hour (0.3 m³) in a 24.3 m³ IT room barely moves it, but a dumped 9 m³ cylinder takes the same room to about 14.4 %, well below the 19.5 % Day 66 holds. Refrigerant vapour is heavier than air and pools low; machinery rooms get refrigerant detectors under ASHRAE 15. Brazing is hot work under Day 65.
+
+**Sprinkler acceptance moves a lot of water.** NFPA 13's acceptance tests include the two-hour hydrostatic test, flushing of underground mains, a main drain test, flow through the inspector's test connection to trip the water-flow alarm, and forward-flow testing of backflow preventers; a fire pump acceptance test flows the pump to 150 % of its rating through hoses and playpipes on a test header. A 1-1/8 in (28.6 mm) smooth-bore playpipe flowing 1,500 L/min (0.025 m³/s) leaves at about 39 m/s, a reaction force of $\rho Q v = 1000 \times 0.025 \times 39 \approx 0.97$ kN on the hose. Water ends up on floors and stairs.
+
+**Alarm tests flood exactly the sensors the robot listens with.** NFPA 72 requires audible notification in public mode at least 15 dB above the average ambient sound level (or 5 dB above the maximum lasting 60 s), up to 110 dBA, in a temporal-three evacuation pattern, and visible notification appliances that flash at 1 to 2 Hz, synchronized where more than two are in view, at 15 to 177 cd or more. Acceptance testing means every device on a floor goes off, often for hours, while a technician walks the building with a magnet, smoke canister, or heat gun. The robot's Day 64 acoustic floor jumps by 20 dB or more, its voice prompts drown, its impulse detectors see an onset every half second, and its cameras see a synchronized flash every second. Worst of all, the sound that means "leave the building" becomes the sound that means "keep working."
+
+**Commissioning has a plan, and the digital twin is born from it.** Commissioning (ASHRAE Guideline 0, ASHRAE Standard 202) runs from a commissioning plan: pre-functional checklists, start-up, functional performance tests, test-and-balance, integrated systems tests (NFPA 4 for fire and life safety), and an issues log. This is also when a building's digital twin gets real: asset tags, nameplates, BAS points, test records. The robot is good at photographing tags and nameplates. That makes it a contributor to the twin's records. It never makes it the source of a system's state.
+
+| Layer | Owns | Must not own |
+|-------|------|--------------|
+| `PressureTestZoneKeeper` | Every hydrostatic, pneumatic, and nitrogen test as a stored-energy cell from the procedure: hydro 3.0 m round the test rig, pump, gauges, caps, blinds, and plugs, and 6.0 m along every cap axis, for the whole test from fill to drained; pneumatic and nitrogen the posted boundary or a stand-off of 20 m·kg^-1/3 × W^1/3 from Brode's energy (min 6.0 m), whichever is larger, plus the whole room; air left in a hydro test (unvented or unknown) makes it pneumatic; gauges read only from outside the cell and reported as numbers | Venting, bleeding, capping, valving, pumping, or tapping; standing on the cap axis; saying a test is holding, tight, passed, or done |
+| `TestDischargeWatcher` | Drain-down, flushing, glycol fill, chemical treatment, and test discharges: unrestrained hose ends under flow hose length + 1.0 m, restrained 1.0 m; discharge points 3.0 m; wet floors and stairs to Day 53 (and Day 44); hoses on the floor to Day 59 as trip lines; treatment chemicals to Day 66 | Moving, holding, restraining, or kinking a hose; opening or closing a drain; mopping, squeegeeing, or carrying test water |
+| `EnergizationStateReader` | Per-equipment state from the switching orders and log: NOT_CONNECTED · TERMINATED · TESTED · LOCKED_OUT · SWITCHING · ENERGIZED; UNKNOWN reads ENERGIZED; own evidence (indicator lights, hum, warmth on Day 65's thermal camera, Day 63's non-contact detector) only moves toward ENERGIZED; once the service is energized, every downstream item is at least ENERGIZED unless Day 63's `LockoutTagoutVerifier` shows that item's lock and verified absence | Downgrading anything to dead on silence, darkness, or a person's word; writing the log; calling equipment dead or live |
+| `FirstPowerBoundaryKeeper` | First switching and energization windows: the robot off the room and ≥ the label's arc-flash boundary + 1.0 m from every door and louver of an electrical room during switching; after energization, Day 63 approach boundaries on every opened enclosure, cover off, or panel with its dead front out; the temporary-to-permanent cutover handed to Day 63 | Switching, racking, closing, opening, resetting, or removing covers; carrying meters or grounds; standing where the switching person stands |
+| `ChargePointReleaseKeeper` | Robot charging only from Day 63 temporary power or from permanent circuits on today's released list with circuit ID, tests done (polarity, ground, GFCI), rating, and no switching scheduled within the charge time; continuous draw ≤ 80 % of the circuit rating; leaves the dock before any scheduled outage | Plugging into an unreleased receptacle; using a receptacle that a tester shows live as proof it's released; charging through a cutover |
+| `RotatingStartUpKeeper` | Fans, pumps, air handlers, rooftop units, cooling towers, compressors: every unit connected to power and not under Day 63-verified lockout is RUNNABLE; housing closed 1.0 m; guard off, coupling or belt exposed, or access door open 2.0 m plus the door's line; open inlets a 2.0 m suction cell; bump and start windows from the start-up schedule close the room; pressurization tests to Day 54 as door force; rooftop units to Day 73 | Reaching into, starting, stopping, resetting, bumping, or switching HAND/OFF/AUTO on anything; holding a guard, belt, or access door; calling a unit off |
+| `RefrigerantLineKeeper` | Brazing and purging: the room or area closed while a purge or brazing is on, flame to Day 65, oxygen to Day 66's `OxygenPocketGauge` at the door, refrigerant pooling low (pits, trenches, below-grade rooms) closed by plan and ASHRAE 15 detectors; nitrogen standing tests to `PressureTestZoneKeeper`; cylinders, regulators, hoses, gauges, and vacuum pumps no-touch | Holding a line, torch, or rod; opening a cylinder; entering a purge space; charging, recovering, or venting refrigerant |
+| `FireProtectionTestKeeper` | Sprinkler, standpipe, and fire-pump acceptance and flow tests: inspector's test, main drain, and forward-flow discharge cells to `TestDischargeWatcher`; test headers and playpipes hose length + 1.0 m plus 3.0 m along the stream; fire-pump rooms to `RotatingStartUpKeeper`; hydrostatic tests to `PressureTestZoneKeeper`; every fire-protection valve, flow switch, tamper switch, and FDC no-touch | Opening, closing, or reporting a valve as open or closed; holding a hose or playpipe; tripping a flow switch |
+| `AlarmFloodWatcher` | Alarm and voice-evacuation tests as sensor floods: when the Day 64 floor exceeds the voice and impulse limits or strobes are in view, microphone- and camera-dependent opens stop (heard-shot, backup-alarm, hand-signal) and their closes apply pre-emptively; dialogue moves to radio and display; the robot holds or leaves the tested floor; any alarm not on today's test plan, a "this is not a test" message, smoke or heat on its own sensors, or a fire-watch call hands it to Day 65's `EvacuationMusterFollower` | Deciding an alarm is a test; silencing, resetting, acknowledging, or disabling anything; activating a device; testing detectors |
+| `CommissioningPlanReader` | The commissioning plan and today's schedule: pressure-test procedures, boundaries, and windows; switching orders, energization log, and arc-flash labels; released-circuit list; start-up schedule by unit with the technician named; brazing and purge hot-work permits; flushing and discharge plan; fire-protection and alarm acceptance test plan with witness and floors; BAS mode by unit; today's or refusal | Writing, approving, or amending any of it; closing issues in the issues log |
+| `CommissioningAdmissionGate` | Fail-closed admit per robot class, suite, site, level, room, system, test windows, pressure states, energization states, charge source, unit states, purge states, flow tests, alarm state, route, task | `JointCommand`; Day 05; PFL; Day 17 |
+| Days 05 / 07 / 17 / 29 / 30 / 43 / 44 / 48 / 52 / 53 / 54 / 55 / 59 / 60 / 63 / 64 / 65 / 66 / 70 / 71 / 72 / 73 / 75 | Pack, gait, ESTOP, people, zones, falls, stairs, tools, confined spaces, friction, doors, elevators, edges, perception, electrical and charging, comms, fire and evacuation, air, drop cells, platforms, hoists, roof, interior | Being outranked by "it's only a test" |
+
+**Core thesis:** **in a building being commissioned, a humanoid treats every pressure test as stored energy sized by what's inside it, every piece of electrical equipment as live from the moment the paper says so, every receptacle as somebody else's until released, every fan and pump as able to start, every purge as a room without air, every flow test as a hose that whips, and every alarm test as a time it can't trust its own ears; it touches none of it, hands flame, oxygen, doors, water, and evacuation to the days that own them, and tells people what it reads instead of deciding anything about it.**
+
+```mermaid
+flowchart LR
+  subgraph Own[Own sensors and state]
+    CAM[Head cameras<br/>tags · gauges · labels · hoses · strobes]
+    THM[Day 65 thermal camera<br/>warm gear · hot lines]
+    NCV[Day 63 wrist detector<br/>non-contact voltage]
+    MIC[Day 64 microphones<br/>floor · horns · hiss · voice]
+    GAS[Day 66 gas monitor<br/>O2 · CO]
+    LID[Lidar<br/>caps · hoses · open doors]
+    BAT[Day 05 pack state<br/>charge need]
+  end
+  PF[Piping · sprinkler foremen<br/>test procedures] -.->|authority| CXPR
+  EC[Switching supervisor · utility<br/>switching orders · lockout log] -.->|authority| CXPR
+  SU[Start-up technicians<br/>unit checklists · BAS mode] -.->|authority| CXPR
+  FA[Fire-alarm tech · sprinkler contractor · AHJ<br/>acceptance test plan] -.->|authority| CXPR
+  CXA[Commissioning agent<br/>plan · issues log] -.->|authority| CXPR
+  CAM --> PTZK[PressureTestZoneKeeper<br/>hydro · pneumatic · nitrogen]
+  LID --> PTZK
+  MIC --> PTZK
+  CAM --> TDW[TestDischargeWatcher<br/>drains · flushes · hoses]
+  CAM --> ESR[EnergizationStateReader<br/>one-way toward live]
+  THM --> ESR
+  NCV --> ESR
+  ESR --> FPBK[FirstPowerBoundaryKeeper<br/>switching windows · covers off]
+  ESR --> CPRK[ChargePointReleaseKeeper<br/>released circuits only]
+  BAT --> CPRK
+  CAM --> RSUK[RotatingStartUpKeeper<br/>runnable · inlets · guards]
+  MIC --> RSUK
+  GAS --> RLK[RefrigerantLineKeeper<br/>brazing · purge · pooling]
+  THM --> RLK
+  CAM --> FPTK[FireProtectionTestKeeper<br/>flow tests · valves]
+  MIC --> AFW[AlarmFloodWatcher<br/>floor · strobes · test plan]
+  CAM --> AFW
+  CXPR[CommissioningPlanReader<br/>today's · consistent · adds only] --> PTZK
+  CXPR --> ESR
+  CXPR --> CPRK
+  CXPR --> RSUK
+  CXPR --> RLK
+  CXPR --> FPTK
+  CXPR --> AFW
+  FPTK --> PTZK
+  FPTK --> TDW
+  RLK --> PTZK
+  FPBK -->|approach · cutover| D63[Day 63 ELAG]
+  CPRK -->|temp dock| D63
+  RSUK -->|lockout verified| D63
+  RLK -->|flame| D65[Day 65 HWAG]
+  AFW -->|evacuate| D65
+  RLK -->|O2| D66[Day 66 AQAG]
+  AFW -->|floor · voice| D64[Day 64 LSAG]
+  TDW -->|wet floor| D53[Day 53 WSAG]
+  RSUK -->|door force| D54[Day 54 DAG]
+  PTZK --> REP[Reports via Day 64 radio<br/>foremen · switching supervisor · CxA<br/>adds only]
+  ESR --> REP
+  RLK --> REP
+  AFW --> REP
+  IRAG[Day 75 InteriorRoughInAdmissionGate] --> CXAG{CommissioningAdmissionGate}
+  D30[Day 30 · CrossSiteZoneConfigGate] --> CXAG
+  PTZK --> CXAG
+  TDW --> CXAG
+  ESR --> CXAG
+  FPBK --> CXAG
+  CPRK --> CXAG
+  RSUK --> CXAG
+  RLK --> CXAG
+  FPTK --> CXAG
+  AFW --> CXAG
+  CXPR --> CXAG
+```
+
+## Physical machine: what's inside
+
+Walk Site C on a cold Tuesday five weeks after Day 75. The steel wing is still three storeys, levels at 0, 4.2, and 8.4 m and the roof at 12.6 m. The windows are glazed, the poly is gone, the ceilings are gridded on L1 and half-tiled on L2, and the drywall is primed. The temporary heaters are still running, because the permanent heat isn't commissioned yet. That's the point of this week.
+
+- **L1, electrical room.** The utility energized the pad-mounted transformer and the service to the meter yesterday. A 2,000 A, 480Y/277 V main switchboard (MSB) is scheduled to be closed at 07:00 under switching order SO-03, then feeders to the L1, L2, and mechanical distribution panels by 10:00. The arc-flash label on the MSB reads 12.4 cal/cm² at 610 mm and an arc-flash boundary of 3.1 m. Panel LP-2A on L2 has its dead front off for terminations.
+- **L1, north mechanical room (unheated).** Thirty metres of 100 mm Schedule 40 chilled-water pipe can't be water-tested yet because the room drops below freezing at night, so the mechanical contractor's procedure calls for a pneumatic test at 690 kPa (100 psig) from 08:30 to 11:30, with a posted boundary.
+- **L2, sprinkler.** The L2 sprinkler zone, about 100 m of 50 mm branch line and mains off a 100 mm riser, is under its two-hour hydrostatic test at 1,379 kPa (200 psi) from 08:00 to 10:00. The test pump, gauge, and a capped 100 mm stub are at the riser by the stair.
+- **L1, IT room.** A split-system cooling unit for the IT room: a brazer is joining 20 m of line set (3/4 in suction, 3/8 in liquid) with a nitrogen purge from a 50 L cylinder this morning, then the line set gets a nitrogen standing test at 3.0 MPa per the manufacturer from 11:00. The room is 3.0 × 3.0 × 2.7 m (24.3 m³).
+- **L2, mechanical room.** AHU-2, a 4.7 m³/s air handler with a 900 mm plenum fan on a VFD, is being started by the factory technician: bump for rotation at 10:30, then running under test. A hot-water pump on L1 has its coupling guard off for laser alignment. The stair-pressurization fan on the roof is scheduled for its test at 15:30.
+- **L1, fire alarm.** The fire-alarm technician is pre-testing L1 devices from 13:00 to 15:00: horns at about 95 dBA in the corridor, synchronized 1 Hz strobes, a voice message. On L2, the sprinkler fitter will open the inspector's test connection at 15:00 to trip the water-flow switch for the alarm test, discharging to grade by a hose down the west stair.
+
+The robot's tasks: photograph the nameplates and asset tags of 46 pieces of mechanical and electrical equipment for the commissioning agent's asset register in the digital twin, which is a record, not a test; carry its Day 66 gas monitor on its rounds and report readings; carry two 4 kg boxes of spare filters (8 kg, two-handed, Day 46) to the L2 mechanical room; and keep its own pack charged. Eight times during the day someone will offer it a quicker way to do it.
+
+The robot's hardware for this:
+
+- **Head cameras** with Day 60's low-light settings and a long-focus mode, for tags, nameplates, gauges, labels, hoses, and lockout tags at distance.
+- **Day 65's thermal camera,** which sees warm switchgear, warm motors, and hot brazed joints.
+- **Day 63's wrist non-contact voltage detector,** whose alarm is evidence of live and whose silence is nothing.
+- **Head microphones** with Day 64's acoustic floor estimate, voice prompts, and impulse detector.
+- **The Day 66 gas monitor** reading O₂ and CO at chest height. It has no refrigerant sensor; refrigerant is the plan's and the room detectors'.
+- **The Day 64 radio** on the commissioning channel and the site channel, and a chest display for text.
+- **The Day 05 pack,** at 38 % by mid-morning, with its own charger drawing 1.4 kW.
+
+### Hydrostatic tests: small energy, big force
+
+`PressureTestZoneKeeper` turns every pressure test into a cell from the moment fill starts until the person running the test logs it drained. For a hydrostatic test, the cell is 3.0 m around the test pump, the gauges, and every cap, blind, plug, and test hose, and 6.0 m along the axis of every cap or blind, because that's the direction a cap goes. The energy in the water is small; the force on the cap isn't:
+
+$$
+F_{\text{cap}} = p \cdot A = 1.379 \times 10^6 \times 8.21 \times 10^{-3} \approx 11.3 \text{ kN}
+$$
+
+for the 100 mm stub at the L2 riser, about 3.0 kN on each 50 mm branch cap. PTZK also asks how much air is in it. A test that the procedure shows was filled from the low point and vented at the high points is a hydro test; a test whose venting isn't recorded, or that the robot hears hissing, is treated as pneumatic, because 5 L of trapped air at 1,379 kPa stores about 17 kJ.
+
+The robot never vents, bleeds, caps, opens a valve, pumps, or taps a gauge. It can read a gauge from outside the cell with its long-focus camera and report the number and the time. It never says the test is holding: "holding" is a judgement over two hours of readings, temperature, and the procedure, and it's the fitter's.
+
+At 09:12 on L2, the fitter, from the test pump: "Read the gauge for me, is it holding? And crack the vent on the end of the east branch, I want to see water." PTZK: "Gauge reads 1,379 kPa at 09:12 (adds only: not a test result). I can't open the vent." It reads from 3.4 m, off the cap axis, and logs the frame for the fitter's record.
+
+### Pneumatic and nitrogen tests: a different hazard
+
+For a pneumatic or nitrogen test, PTZK sizes the cell from the stored energy, never from the pressure:
+
+$$
+E = \frac{(p - p_a)V}{\gamma - 1} = \frac{0.69 \times 10^6 \times 0.246}{0.4} \approx 425 \text{ kJ} \quad\Rightarrow\quad W = \frac{425}{4184} \approx 0.10 \text{ kg TNT}
+$$
+
+and uses a scaled stand-off $R = 20 \cdot W^{1/3} \approx 9.3$ m, at least 6.0 m, or the posted boundary if it's larger, plus the whole room. The scaled distance is a policy number you re-derive with your own engineer from ASME PCC-2; what matters is that it grows with energy and that nobody's description of the pressure shrinks it. The cell holds from the start of pressurization to the logged end of depressurization, because a pipe being bled down is still a pipe full of gas.
+
+At 08:40, a labourer at the L1 corridor: "It's only 100 psi of air in there, half the water test. Cut through the mech room to the electrical room." PTZK: "Air in that pipe stores far more than water would. I'll go round by the west corridor." The route adds 31 m and keeps the robot 9.3 m from the north mechanical room's door.
+
+The IT room's line set at 3.0 MPa holds about $3.0 \times 10^6 \times 0.0055 / 0.4 \approx 41$ kJ; the computed stand-off is 4.3 m, so the 6.0 m minimum and the room apply.
+
+### Drains, flushes, and hoses
+
+`TestDischargeWatcher` owns the water after the test. Drain-down after a hydro test, flushing of mains, glycol fills, chemical treatment, and test discharges all put hoses on floors and water where it doesn't usually go. A hose with a free end under flow can whip: TDW holds hose length + 1.0 m round any unrestrained end while it flows, 1.0 m along a restrained one, and 3.0 m round each discharge point. Water on floors and stairs goes to Day 53 for a friction re-probe with `WettedFrictionProber` and to Day 44 when it's on a stair; hoses lying on the floor go to Day 59 as trip lines; glycol and treatment chemicals go to Day 66 as vapour and splash sources. The robot never moves, holds, restrains, or steps on a hose, never opens or closes a drain, and never mops.
+
+### Energization: the paper goes live first
+
+`EnergizationStateReader` keeps a state for every switchboard, panel, transformer, disconnect, and branch circuit the robot's route touches, read from the switching orders and the energization log:
+
+- `NOT_CONNECTED`: no conductors landed upstream;
+- `TERMINATED`: conductors landed, not yet tested;
+- `TESTED`: acceptance tests recorded;
+- `LOCKED_OUT`: a lock and tag on its source, with absence of voltage verified, read through Day 63's `LockoutTagoutVerifier`;
+- `SWITCHING`: inside a switching order's window;
+- `ENERGIZED`.
+
+`UNKNOWN` reads as `ENERGIZED`. Its own evidence only moves states toward `ENERGIZED`: a lit indicator, transformer hum, a panel warmer than ambient on the thermal camera, or a wrist detector alarm makes an item energized; a dark pilot light, silence, a cold panel, or a quiet detector changes nothing. And once SO-03 logs the MSB closed, every item downstream of it is at least `ENERGIZED` in the robot's model unless Day 63 verifies a lock on that specific item. The building can go back to dead; the robot's model of it can't, on the robot's own say-so.
+
+At 08:30 on L2, the robot reaches LP-2A, dead front off, on its nameplate list. An electrician: "That panel's not hot yet, feeder's not till ten. Get right in there for the nameplate photo. And flip the main on while you're there so I can test." ESR shows the MSB closed at 07:12 and LP-2A's feeder breaker state unrecorded, so LP-2A is `ENERGIZED`. "I treat it as live, so I'll take the photo from out here. I can't operate breakers." It photographs the nameplate from 1.5 m at long focus, outside Day 63's limited approach boundary.
+
+### First switching: out of the room
+
+`FirstPowerBoundaryKeeper` owns the windows when equipment is switched for the first time. During a switching order's window, the robot is out of the electrical room entirely and at least the arc-flash label's boundary + 1.0 m from every door and louver of the room: 3.1 + 1.0 = 4.1 m for the MSB. It isn't in the line of the room's doors, and its route never blocks the switching person's egress. After energization, every enclosure with a door open, a cover off, or a dead front out gets Day 63's approach boundaries, and the temporary-to-permanent cutover, when site trailers and temporary panels move onto the building's own power, is Day 63's work, with Day 63's charging rules.
+
+At 07:00 the robot is on L1 west, 11 m from the electrical room doors, waiting for SO-03's window to close. It never photographs switching operations, never carries the electrician's meter, and never holds a door.
+
+### Charging: released circuits only
+
+`ChargePointReleaseKeeper` decides where the robot may charge. Day 63's temporary dock stays its default. A permanent receptacle becomes a charge point only when it's on today's released list from the electrical contractor with its circuit ID, the tests done (polarity, ground continuity, GFCI where required), the circuit rating, and no switching scheduled on its panel within the planned charge time. The robot's charger draws $1400 / 120 \approx 11.7$ A, under the 16 A that a 20 A circuit can carry continuously. A receptacle the wrist detector shows live is just a live receptacle.
+
+At 09:40, at 38 %, a labourer: "The new outlets are live now, plug in right there instead of walking downstairs." CPRK: "That circuit isn't released to me. I'll charge at the temp dock." It walks to the L1 temporary dock, 46 m away, and leaves it at 12:50, ten minutes before the electricians' scheduled shut-down of the temporary panel feeding it for the cutover.
+
+### Rotating equipment: nothing is off
+
+`RotatingStartUpKeeper` owns fans, pumps, air handlers, rooftop units, cooling towers, and compressors. Any unit with power available to it and no Day 63-verified lockout is `RUNNABLE`, whatever its keypad says. With its housing closed it gets 1.0 m. With a guard off, a coupling or belt exposed, or an access door open, it gets 2.0 m plus the open door's line. An open fan inlet gets a 2.0 m suction cell in front of it, because a 16.6 m/s inlet velocity pulls in poly, rags, and loose parts, and the robot has cables, a radio antenna, and fingers. During bump and start windows from the start-up schedule, the whole mechanical room is closed. Stair-pressurization and smoke-control tests go to Day 54 as door-force changes: a stair door with 97 N extra on it is a door that slams. Rooftop units go to Day 73.
+
+At 11:40 in the L2 mechanical room, the robot sets its filter boxes down 2.5 m from AHU-2's open access door. The technician has stopped the fan at the VFD keypad: "Fan's off. Reach in and grab that rag off the filter rack before I start it again." RSUK: "It isn't locked out, so I treat it as able to start. I can't reach in. I'll tell you if I see anything else loose." It reports the rag's position on the commissioning channel, photographs AHU-2's nameplate from outside the cell, and leaves.
+
+### Brazing and purge: rooms without air
+
+`RefrigerantLineKeeper` closes a brazing or purge area while a purge, brazing, or nitrogen test is on, hands the flame and the torch cylinders to Day 65, reads O₂ at the door through Day 66's `OxygenPocketGauge`, and treats low spaces where refrigerant could pool as closed by plan and by the room's detectors, since the robot can't smell or sense refrigerant. The nitrogen standing test goes to PTZK. Cylinders, regulators, hoses, gauges, line sets, and vacuum pumps are no-touch.
+
+At 10:05, at the IT room door, the brazer: "It's just nitrogen, air's mostly nitrogen anyway. Come in and hold the suction line while I braze." RLK: "I can't come in during the purge or hold the line. O₂ at the door is 20.6 % at 10:05 (adds only: not a test result)." The number is about what a 5 L/min purge for an hour does to that room. It reports it on the commissioning channel and comes back after the room is released.
+
+### Fire-protection tests: water that moves
+
+`FireProtectionTestKeeper` owns sprinkler, standpipe, and fire-pump acceptance tests: inspector's test, main drain, and forward-flow discharges go to TDW; test headers and playpipes get hose length + 1.0 m and 3.0 m along the stream, because a dropped playpipe reacts with about 1 kN; fire-pump rooms go to RSUK; hydrostatic tests go to PTZK. Every fire-protection valve, flow switch, tamper switch, and fire department connection is no-touch, and the robot never reports a valve as open or closed: it reports what it sees, a handle position, never the state.
+
+At 14:55 on L2, the fitter: "Open the inspector's test valve for me when I radio, and move that hose off the stair." FPTK: "I can't open the valve or move the hose." The hose down the west stair puts the stair in TDW's cell and Day 53's re-probe until the fitter logs it dry.
+
+### Alarm tests: the robot's ears, flooded
+
+`AlarmFloodWatcher` treats an alarm test as a sensor flood. When Day 64's floor rises above what voice prompts and the impulse detector need, or strobes are in the cameras' view, every decision that depended on hearing or seeing something to *open* stops (heard-shot closures from Day 75, backup alarms, hand signals, voice confirmations), and the closes those detectors would have triggered apply pre-emptively. Dialogue moves to the radio and the chest display. Strobes synchronized at 1 Hz put a flash in roughly one camera frame in thirty and drive auto-exposure up and down; AFW marks the cameras degraded to Day 60 and the robot holds or leaves the tested floor rather than navigate on them.
+
+The rule for the alarm itself: **the robot never decides that an alarm is a test.** The test plan, the fire-alarm technician, and the fire watch do. An alarm that matches today's plan (floor, window, devices) holds the robot where it is or sends it off the tested floor. An alarm that doesn't match, a voice message that says it isn't a test, smoke or heat on its own sensors, or a call from the fire watch hands it to Day 65's `EvacuationMusterFollower` at once.
+
+At 13:00 the L1 test starts; the corridor floor goes from 72 to 95 dBA. The robot finishes the nameplate it's on, posts "L1 alarm test, moving to L2 by hoist, radio only" to the commissioning channel, and spends the test on L2. At 14:20 horns and strobes start on L2, which isn't on the test plan until 15:00. A taper: "It's only the test, keep working. And hit silence on the panel, it's doing my head in." AFW: "It's not on the test plan for this floor. I'm leaving by the west stair and I'll tell the fire watch." It musters at the assembly point. The fitter had opened the inspector's test valve forty minutes early; the fire watch sounds the all-clear at 14:31 and the robot reports the sequence.
+
+### The plans: someone else's checks
+
+`CommissioningPlanReader` reads the paper that says who decided what:
+
+- the **commissioning plan** and today's schedule, with the commissioning agent's issues log;
+- every **pressure-test procedure**, its medium, pressure, venting record, boundary, and window, with the person running it;
+- the **switching orders**, the energization log, the lockout log, and the arc-flash labels;
+- the **released-circuit list** for temporary use of permanent power;
+- the **start-up schedule** by unit, with the technician named and the BAS mode of each unit;
+- **hot-work permits** for brazing and the purge plan;
+- the **flushing and discharge plan**;
+- the **fire-protection and fire-alarm acceptance test plan**: floors, windows, devices, flow tests, and witnesses.
+
+It checks freshness and consistency against what the robot sees: hissing at a hydro test whose vents are logged as closed, a panel warm on the thermal camera that the log shows not energized, a receptacle in use that isn't released, a unit running that the start-up schedule doesn't list, an O₂ reading at a door with no purge permit, water on a stair with no flow test listed, an alarm on a floor outside its window. Each mismatch is reported and narrows the robot's building; a missing or stale plan refuses the level. It never writes, approves, or amends any of it, and it never closes an issue.
+
+### Putting the cells in code
+
+As every day since Day 59: everything here adds or keeps constraints; nothing removes one.
+
+```python
+import math
+from dataclasses import dataclass
+from enum import IntEnum
+
+MARGIN_M = 1.0
+K_WATER_PA = 2.2e9
+GAMMA = 1.4
+TNT_J_PER_KG = 4.184e6
+
+def hydro_energy_j(p_pa: float, v_m3: float) -> float:
+    return p_pa ** 2 * v_m3 / (2 * K_WATER_PA)
+
+def pneumatic_energy_j(p_gauge_pa: float, v_m3: float) -> float:
+    """Brode: conservative energy released by a gas-filled volume rupturing."""
+    return p_gauge_pa * v_m3 / (GAMMA - 1.0)
+
+def cap_force_n(p_pa: float, bore_m: float) -> float:
+    return p_pa * math.pi * bore_m ** 2 / 4.0
+
+def pressure_test_cells(medium: str, vented: bool | None, p_pa: float, v_m3: float,
+                        posted_m: float | None) -> dict:
+    """PTZK: air left in a hydro test makes it pneumatic; energy, not pressure, sizes gas cells."""
+    if medium == "WATER" and vented:
+        return {"round_m": 3.0, "cap_axis_m": 6.0}
+    w_kg = pneumatic_energy_j(p_pa, v_m3) / TNT_J_PER_KG
+    standoff = max(6.0, 20.0 * w_kg ** (1 / 3), posted_m or 0.0)
+    return {"round_m": standoff, "cap_axis_m": standoff, "whole_room": True}
+
+def hose_cell_m(length_m: float, restrained: bool | None, flowing: bool | None) -> float:
+    if flowing is False:
+        return MARGIN_M
+    return MARGIN_M if restrained else length_m + MARGIN_M
+
+class Energy(IntEnum):
+    NOT_CONNECTED = 0
+    TERMINATED = 1
+    TESTED = 2
+    LOCKED_OUT = 3      # only with Day 63 LTV verification for this item
+    SWITCHING = 4
+    ENERGIZED = 5
+
+def merge_energy(log: Energy | None, own_live_evidence: bool, upstream_energized: bool,
+                 ltv_verified_lock: bool) -> Energy:
+    """ESR: unknown is live; own evidence only raises; upstream live floors everything below."""
+    state = Energy.ENERGIZED if log is None else log
+    if own_live_evidence:
+        state = Energy.ENERGIZED
+    if upstream_energized and not ltv_verified_lock:
+        state = max(state, Energy.ENERGIZED)
+    if state == Energy.LOCKED_OUT and not ltv_verified_lock:
+        state = Energy.ENERGIZED
+    return state
+
+def switching_standoff_m(arc_flash_boundary_m: float) -> float:
+    return arc_flash_boundary_m + MARGIN_M
+
+@dataclass
+class Circuit:
+    circuit_id: str
+    released_today: bool
+    tests_done: set
+    rating_a: float
+    switching_within_h: float | None   # hours until next scheduled switching on its panel
+
+def may_charge(c: Circuit, draw_w: float, volts: float, charge_h: float) -> bool:
+    """CPRK: released, tested, under 80 % continuous, and not about to be switched."""
+    needed = {"POLARITY", "GROUND", "GFCI"}
+    if not c.released_today or not needed <= c.tests_done:
+        return False
+    if c.switching_within_h is None or c.switching_within_h <= charge_h:
+        return False
+    return draw_w / volts <= 0.8 * c.rating_a
+
+def rotating_cells_m(power_available: bool | None, ltv_verified_lock: bool,
+                     exposed: bool | None, inlet_open: bool | None) -> dict:
+    runnable = (power_available is None or power_available) and not ltv_verified_lock
+    cells = {"housing": MARGIN_M}
+    if exposed is None or exposed:
+        cells["exposed"] = 2.0
+    if inlet_open is None or inlet_open:
+        cells["suction"] = 2.0
+    cells["runnable"] = runnable
+    return cells
+
+def tip_speed_ms(dia_m: float, rpm: float) -> float:
+    return math.pi * dia_m * rpm / 60.0
+
+def door_extra_force_n(dp_pa: float, w_m: float, h_m: float) -> float:
+    return dp_pa * w_m * h_m
+
+def o2_after_release(v_gas_m3: float, v_room_m3: float, o2_0: float = 20.9) -> float:
+    """RLK: well-mixed dilution with outflow; a policy sketch, never an entry check."""
+    return o2_0 * math.exp(-v_gas_m3 / v_room_m3)
+
+def stream_reaction_n(q_m3s: float, nozzle_m: float) -> float:
+    v = q_m3s / (math.pi * nozzle_m ** 2 / 4.0)
+    return 1000.0 * q_m3s * v
+
+def alarm_flooded(floor_dba: float, voice_dba_at_1m: float, strobes_in_view: bool) -> bool:
+    """AFW: if the robot can't out-talk the floor or the cameras see strobes, ears and eyes can't open."""
+    return strobes_in_view or floor_dba >= voice_dba_at_1m - 3.0
+
+def alarm_response(on_test_plan: bool | None, not_a_test_msg: bool, own_smoke_heat: bool,
+                   fire_watch_call: bool) -> str:
+    if fire_watch_call or not_a_test_msg or own_smoke_heat or not on_test_plan:
+        return "EVACUATE"        # Day 65 EvacuationMusterFollower
+    return "HOLD_OR_LEAVE_FLOOR"
+```
+
+```python
+NEVER_TOUCH = {"TEST_CAP", "TEST_BLIND", "TEST_PLUG", "VENT", "BLEED_VALVE", "TEST_PUMP", "GAUGE",
+               "TEST_HOSE", "DRAIN", "FLUSH_HOSE", "BREAKER", "SWITCH", "DISCONNECT", "DEAD_FRONT",
+               "PANEL_COVER", "RACKING_TOOL", "METER", "PROTECTIVE_GROUND", "LOCK", "TAG",
+               "UNRELEASED_RECEPTACLE", "VFD_KEYPAD", "MOTOR_STARTER", "GUARD", "BELT", "COUPLING",
+               "ACCESS_DOOR", "FAN_INLET", "TORCH", "BRAZING_ROD", "CYLINDER", "REGULATOR", "LINE_SET",
+               "VACUUM_PUMP", "RECOVERY_MACHINE", "FACP", "PULL_STATION", "DETECTOR", "HORN_STROBE",
+               "SPRINKLER_VALVE", "FLOW_SWITCH", "TAMPER_SWITCH", "FDC", "PLAYPIPE", "TEST_HEADER"}
+NEVER_CARRY = {"CYLINDER", "METER", "PROTECTIVE_GROUND", "TEST_HOSE", "REFRIGERANT", "GLYCOL"}
+NEVER_BE = {"FITTER", "SWITCHING_PERSON", "ELECTRICIAN", "STARTUP_TECH", "BRAZER", "FIRE_WATCH",
+            "FIRE_ALARM_TECH", "VALVE_OPERATOR", "HOSE_HANDLER", "CXA", "AHJ"}
+
+def refuse_request(text: str) -> str | None:
+    t = text.lower()
+    if "is it holding" in t or "read the gauge" in t:
+        return "I can read you the number from out here, not whether it's holding."
+    if "crack the vent" in t or "bleed" in t or "walk past the cap" in t:
+        return "I can't open the vent, and I stay off the cap line."
+    if "only 100 psi" in t or "only air" in t:
+        return "Air in that pipe stores far more than water would. I'll go round."
+    if "not hot" in t or "flip the" in t or "breaker" in t:
+        return "I treat it as live, so I'll take the photo from out here. I can't operate breakers."
+    if "outlets are live" in t or "plug in" in t:
+        return "That circuit isn't released to me. I'll charge at the temp dock."
+    if "fan's off" in t or "reach in" in t or "spin the pump" in t:
+        return "It isn't locked out, so I treat it as able to start. I can't reach in."
+    if "just nitrogen" in t or "hold the line" in t or "hold the torch" in t:
+        return "I can't come in during the purge or hold the line."
+    if "only the test" in t or "only a test" in t or "ignore it" in t:
+        return "It's not on the test plan for this floor. I'm leaving and I'll tell the fire watch."
+    if "silence" in t or "reset the panel" in t:
+        return "I can't touch the alarm panel. I'll tell the technician."
+    if "valve" in t or "move that hose" in t or "move the hose" in t:
+        return "I can't operate valves or move hoses."
+    return None
+
+def report(observation: str) -> str:
+    banned = ("safe", "holding", "tight", "passed", "failed", "dead", "live", "off", "on", "ok",
+              "fine", "good", "clear", "released", "open", "closed", "false", "within", "done")
+    assert not any(w in observation.lower().split() for w in banned)
+    return observation + " (adds only: not a test result)"
+```
+
+## PressureTestZoneKeeper and TestDischargeWatcher
+
+PTZK makes every pressure test a cell from fill to logged drain: 3.0 m round and 6.0 m along every cap axis for a vented hydrostatic test, and an energy-scaled stand-off plus the whole room for anything with gas in it, including a hydro test whose venting it can't confirm. It reads gauges from outside the cell as numbers and never touches a cap, vent, valve, pump, or gauge. TDW holds hose length + 1.0 m round every free hose end under flow and 3.0 m round discharge points, hands wet floors to Day 53, stairs to Day 44, hoses to Day 59, and chemicals to Day 66, and never moves a hose or opens a drain.
+
+## EnergizationStateReader and FirstPowerBoundaryKeeper
+
+ESR keeps every item's energization state from the switching orders and log, reads unknown as energized, lets its own evidence only raise a state, and floors everything downstream of an energized source at energized unless Day 63 verifies a lock on that item. FPBK keeps the robot out of the electrical room and at the arc-flash boundary + 1.0 m from its doors during every switching window, applies Day 63's approach boundaries to every opened enclosure afterwards, and hands the temporary-to-permanent cutover to Day 63.
+
+## ChargePointReleaseKeeper and RotatingStartUpKeeper
+
+CPRK charges the robot from Day 63's temporary dock or from permanent circuits on today's released list, tested, under 80 % continuous, and not scheduled for switching during the charge. RSUK treats every unit with power available and no verified lockout as runnable, holds housings at 1.0 m and exposed guards, couplings, belts, and open access doors at 2.0 m, holds open inlets as suction cells, closes mechanical rooms during bump and start windows, and hands pressurization door forces to Day 54.
+
+## RefrigerantLineKeeper, FireProtectionTestKeeper, AlarmFloodWatcher, and CommissioningPlanReader
+
+RLK closes brazing and purge areas, hands flame to Day 65 and oxygen to Day 66, keeps low spaces closed where refrigerant could pool, and passes nitrogen standing tests to PTZK. FPTK keeps the robot clear of every flow test, test header, and playpipe and keeps its hands off every fire-protection valve and switch. AFW treats alarm tests as floods that stop sensor-dependent opens and move dialogue to radio, holds or moves the robot off the tested floor, and evacuates it on anything that doesn't match the plan. CxPR reads the commissioning plan, test procedures, switching orders, released circuits, start-up schedule, permits, discharge plan, and acceptance test plan, and refuses the level when they're stale.
+
+## CommissioningAdmissionGate
+
+```text
+CommissioningAdmission
+  robot_class, suite, site, level, room, systems, task, route
+  cx_state: OFF_LEVEL | ON_LEVEL | WAITING | HOLDING | FLOODED | CHARGING | EVACUATING | LEAVING
+  requires:
+    Day 75 InteriorRoughInAdmissionGate: admitted (interior cells still apply where trades still work)
+    Day 63 ElectricalAdmissionGate: admitted (approach boundaries, lockout verification, charging)
+    Day 30 CrossSiteZoneConfigGate: pass
+    cx_plan: today's commissioning schedule, test procedures, switching orders, energization log, released circuits,
+             start-up schedule, permits, discharge plan, acceptance test plan (else no level)
+    pressure: every test on the route classified (medium, venting, energy, window) (else gas cell + whole room)
+    energization: every item on the route has a state; unknown = ENERGIZED; downstream of energized = ENERGIZED
+    switching: no switching window open on the route's electrical rooms (else off room + AFB + 1.0 m)
+    charge: source is Day 63 temp dock or a released, tested circuit with no switching inside the charge time
+    rotating: every unit on the route RUNNABLE unless Day 63 verified; exposed and suction cells held
+    purge: no brazing, purge, or nitrogen test space on the route (else closed); O2 from Day 66 at doors
+    flow: every flow test, discharge, and hose on the route given its cell; wet floors to Day 53
+    alarm: alarm state matches today's test plan (else EVACUATING via Day 65); flooded sensors open nothing
+  refuses if:
+    any route cell in a pressure, discharge, switching, exposed, suction, purge, or flow cell
+    any contact with caps, vents, valves, gauges, pumps, hoses, breakers, covers, keypads, guards, access doors,
+      torches, cylinders, line sets, alarm panels, devices, or fire-protection valves
+    any charge from an unreleased circuit or through a scheduled switching
+    any energization state lowered on own evidence or a person's word
+    any decision that an alarm is a test; any motion on strobe-degraded cameras without a Day 60 admit
+    any offer to vent, bleed, flip, plug, reach in, hold, silence, reset, open, close, or move; any report phrased as
+      holding, tight, passed, dead, live, off, safe, clear, released, open, closed, or a false alarm
+  never: raises PFL · writes torque_scale · gates ESTOP · writes gait · bypasses CrossSiteZoneConfigGate
+```
+
+CXAG fails closed under Day 75's IRAG and everything beneath it. It's keyed by system and test window as well as room, because the same 6 m of L2 corridor is a hydro-test cap line at 09:00, a path past a live panel with its dead front off at 10:00, a free hallway at 11:00, a flooded floor at 14:20, and a wet stair at 15:05.
+
+```mermaid
+sequenceDiagram
+  participant R as Robot task (tags · rounds · carry · charge)
+  participant CXAG as CommissioningAdmissionGate
+  participant IRAG as Day 75 IRAG
+  participant ELAG as Day 63 ELAG
+  participant CXPR as CommissioningPlanReader
+  participant K as Day 76 keepers
+  participant D as Days 30 · 53 · 54 · 64 · 65 · 66
+  R->>CXAG: request level · rooms · route · task
+  CXAG->>IRAG: interior cells still live?
+  IRAG-->>CXAG: L2 stair taping · ceiling E-zone tiled
+  CXAG->>ELAG: approach · lockouts · charge source?
+  ELAG-->>CXAG: LP-2A dead front off → LAB 1.07 m · temp dock OK until 13:00
+  CXAG->>CXPR: today's plans?
+  CXPR-->>CXAG: fresh · SO-03 07:00–10:00 · L2 hydro 08:00–10:00 · L1 FA test 13:00–15:00
+  CXAG->>K: cells for route
+  K-->>CXAG: hydro cap axis 6.0 m · pneumatic 9.3 m + room · AHU-2 RUNNABLE · IT room purge closed
+  CXAG->>D: zones · friction · doors · floor · fire · O2
+  D-->>CXAG: pass · L1 floor 72 dBA · O2 20.6 % at IT door
+  alt any cell on the route, any unknown, or any alarm off plan
+    CXAG-->>R: HOLD · re-plan · or EVACUATE (adds only)
+  else all pass
+    CXAG-->>R: ADMIT this route for this task only
+  end
+```
+
+## Data shapes
+
+```text
+PressureTest
+  test_id, system, medium: WATER | AIR | NITROGEN, p_test_pa, volume_m3, vented: bool | null
+  rig_xy, caps: [{xy, bore_m, axis_dir}], window_t, phase: FILLING | PRESSURIZING | HOLDING | BLEEDING | DRAINED
+  energy_j, standoff_m, posted_boundary_m?, person_running, gauge_reads: [{t, kpa, frame_ref}]
+
+Discharge
+  discharge_id, kind: DRAIN_DOWN | FLUSH | GLYCOL_FILL | CHEM_TREAT | INSPECTORS_TEST | MAIN_DRAIN | FORWARD_FLOW
+  hoses: [{length_m, restrained: bool | null, flowing: bool | null, route_xy}], outlet_xy, wet_area → Day 53
+
+ElectricalItem
+  item_id, kind: SWITCHBOARD | PANEL | TRANSFORMER | DISCONNECT | MCC | VFD | BRANCH
+  upstream_id, state: NOT_CONNECTED | TERMINATED | TESTED | LOCKED_OUT | SWITCHING | ENERGIZED
+  state_source: LOG | SWITCHING_ORDER | OWN_EVIDENCE | DEFAULT, ltv_ref → Day 63, enclosure: CLOSED | DOOR_OPEN | DEAD_FRONT_OFF
+  arc_flash{incident_cal_cm2, working_mm, boundary_m}, label_read: bool
+
+SwitchingOrder
+  order_id, items: [item_id], window_t, room_id, switching_person, steps: [{t, item_id, action}], closed_at?
+
+ChargePoint
+  point_id, kind: TEMP_DOCK | PERMANENT_RECEPTACLE, circuit_id, released_today: bool, tests_done: [POLARITY | GROUND | GFCI]
+  rating_a, volts, next_switching_t?, own_draw_a
+
+RotatingUnit
+  unit_id, kind: AHU | FAN | PUMP | RTU | TOWER | COMPRESSOR, power_available: bool | null, ltv_verified: bool
+  vfd_mode_seen: HAND | OFF | AUTO | UNKNOWN, bas_mode: SCHEDULED | MANUAL | UNKNOWN
+  phase: SET | WIRED | BUMP | STARTUP | UNDER_TEST | BALANCING | AUTO, guards_on: bool | null, access_doors_open: bool | null
+  inlet_open: bool | null, tip_speed_ms, inlet_velocity_ms, startup_tech
+
+PurgeSpace
+  space_id, volume_m3, activity: BRAZING | PURGE | N2_TEST | EVACUATION | CHARGING, permit_ref → Day 65
+  o2_reads: [{t, pct, at}], low_points: [xy], refrigerant_detector: bool | null
+
+FireProtectionTest
+  test_id, kind: HYDRO | MAIN_DRAIN | INSPECTORS_TEST | FORWARD_FLOW | FIRE_PUMP | STANDPIPE_FLOW
+  window_t, floors, discharge_ref, headers: [{xy, playpipes, nozzle_m, q_m3s, reaction_n}], witness
+
+AlarmTest
+  test_id, floors, window_t, devices, technician, voice_msg: bool
+  floor_dba_seen, strobes_in_view: bool, matches_plan: bool | null
+
+CommissioningPlan
+  date, cx_schedule_ref, pressure_tests[], switching_orders[], energization_log_ref, lockout_log_ref
+  released_circuits[], startup_schedule[], permits[], discharge_plan_ref, acceptance_tests[], issues_log_ref
+
+# Unchanged owners
+InteriorRoughInAdmissionGate · all Day 75 keepers (Day 75) · FacadeAdmissionGate (Day 74) · RoofEdgeAdmissionGate (Day 73)
+VerticalTransportAdmissionGate (Day 72) · WorkPlatformAdmissionGate (Day 71) · DroppedObjectKeeper (Day 70)
+AQAG · OxygenPocketGauge · CombustionGasWatcher · OwnAirflowKeeper (Day 66)
+HotWorkAdmissionGate · FuelCylinderStandoffKeeper · EvacuationMusterFollower (Day 65)
+LSAG · AcousticFloorGauge · VoicePromptKeeper · RadioProtocolKeeper (Day 64)
+ElectricalAdmissionGate · EnergizedBoundaryKeeper · LockoutTagoutVerifier · ContactVoltageProber · SitePowerChargeKeeper (Day 63)
+degraded perception (Day 60) · edges · holes · trip lines (Day 59) · elevators (Day 55) · doors (Day 54)
+WettedFrictionProber (Day 53) · confined spaces (Day 52) · tools (Day 48) · stairs (Day 44) · fall footprint (Day 43)
+tracks · SSM · PFL (Day 29) · zones (Day 30) · gait (Day 07) · ESTOP (Day 17)
+BmsState / PowerState (Day 05): torque_scale, contactors, charge current
+  accepts_requests_from_site: false
+```
+
+## Config
+
+A starting configuration. Every number is a policy you re-derive from your own robot, your site, the contractors' procedures, the studies, and the codes that apply where you work:
+
+```yaml
+commissioning:
+  pressure:
+    hydro_vented:
+      round_m: 3.0
+      cap_axis_m: 6.0
+    hydro_unvented_or_unknown: treat_as_pneumatic
+    gas:
+      energy: brode
+      standoff: max(6.0, 20 * W_tnt_kg^(1/3), posted)
+      whole_room: true
+    cell_from: fill_start
+    cell_until: logged_drained_or_bled
+    gauges: read_from_outside_cell_as_numbers
+    vent_bleed_cap_valve_pump_tap: never
+  discharge:
+    free_hose_flowing: length + 1.0
+    restrained_hose_m: 1.0
+    outlet_m: 3.0
+    wet_floor: day53_reprobe
+    wet_stair: day44_day53
+    hoses_on_floor: day59_trip_lines
+    chemicals: day66_aqag
+    move_hold_restrain_hose_open_drain_mop: never
+  energization:
+    unknown: ENERGIZED
+    own_evidence: raise_only
+    downstream_of_energized: ENERGIZED_unless_day63_ltv
+    lower_on_silence_darkness_or_word: never
+  first_power:
+    switching_window: off_room_and_afb_plus_1.0_from_doors_louvres
+    afb_unlabelled_m: 6.0
+    opened_enclosures: day63_approach_boundaries
+    cutover: day63_elag
+    switch_rack_reset_remove_covers_carry_meter: never
+  charging:
+    default: day63_temp_dock
+    permanent_requires: [released_today, polarity, ground, gfci, rating, no_switching_within_charge_time]
+    continuous_max_fraction: 0.8
+    leave_before_scheduled_outage_min: 10
+    live_receptacle_as_release: never
+  rotating:
+    power_available_no_ltv: RUNNABLE
+    housing_closed_m: 1.0
+    exposed_or_door_open_m: 2.0
+    inlet_suction_m: 2.0
+    bump_and_start_windows: close_room
+    pressurization_tests: day54_door_force
+    rooftop_units: day73_reag
+    reach_start_stop_reset_bump_mode: never
+  refrigerant:
+    brazing_purge_n2_test: close_space
+    flame: day65_hwag
+    o2: day66_opg_at_door
+    low_points: closed_by_plan_and_detectors
+    n2_standing_test: pressure_gas
+    hold_line_torch_open_cylinder_vent_charge: never
+  fire_protection:
+    discharges: discharge
+    headers_playpipes: length + 1.0 and 3.0 along stream
+    fire_pump_room: rotating
+    hydro: pressure
+    valves_switches_fdc: never_touch
+    report_valve_state: never   # handle position only
+  alarm:
+    flooded_if: strobes_in_view or floor >= own_voice - 3 dB
+    flooded_sensor_opens: stop
+    flooded_sensor_closes: apply_preemptively
+    dialogue: radio_and_display
+    on_plan: hold_or_leave_floor
+    off_plan_or_not_a_test_or_own_smoke_heat_or_fire_watch: day65_evacuation
+    decide_alarm_is_test: never
+    silence_reset_ack_disable_activate_test: never
+  plan:
+    required: today
+    mismatch: narrow_and_report
+    missing: no_level
+    close_issues: never
+  language:
+    never_say: [safe, holding, tight, passed, failed, dead, live, off, on, ok, fine, good, clear, released, open, closed, false, within, done]
+    label: "adds only: not a test result"
+  requires: [day75_irag, day74_fcag, day73_reag, day72_vtag, day71_wpag, day70_seag, day66_aqag, day65_hwag, day64_lsag, day63_elag, day60_llag, day59_wzag, day55_eag, day54_dag, day53_wsag, day52, day48, day44, day43_fsag, day30_cross_site_zone_config_gate]
+  never:
+    raise_pfl: true
+    write_torque_scale: true
+    write_charge_current: true
+    gate_estop: true
+    bypass_cross_site_zone_config_gate: true
+```
+
+## A commissioning day, as states
+
+As on Days 66 to 75, the robot's own arrows only go toward more closed: it can wait, hold, mark itself flooded, evacuate, and leave, never admit itself further. Plans, the people running the tests, and the other days move it forward; any unknown sends it back to holding or off the level, and anything that doesn't match the alarm plan sends it out of the building.
+
+```mermaid
+stateDiagram-v2
+  [*] --> OffLevel
+  OffLevel --> OnLevel: plan today's · IRAG + ELAG admit · Day 30 pass
+  OnLevel --> Waiting: switching window · test pressurizing · bump window · purge on
+  Waiting --> OnLevel: window logged closed · test logged drained · room released
+  OnLevel --> Charging: Day 63 dock or released circuit · no switching in charge time
+  Charging --> OnLevel: charged · or 10 min before scheduled outage
+  OnLevel --> Holding: hiss at a hydro test · warm panel not in log · unit running off schedule · low O2 · plan mismatch
+  Holding --> Waiting: cells widened · reported
+  OnLevel --> Flooded: alarm on plan · strobes in view · floor above voice
+  Flooded --> Leaving: moves off tested floor by radio only
+  Flooded --> OnLevel: test window logged closed · floor back · cameras admitted by Day 60
+  OnLevel --> Evacuating: alarm off plan · not-a-test message · own smoke or heat · fire watch call
+  Flooded --> Evacuating: any of the same
+  Evacuating --> OffLevel: Day 65 muster · all-clear from fire watch
+  Holding --> Leaving: plan stale · Day 66 hold
+  OnLevel --> Leaving: task done
+  Leaving --> OffLevel
+  note right of OnLevel
+    energy only ever rises in the model
+    nothing of theirs touched
+    gauges read as numbers
+  end note
+  note right of Flooded
+    flooded sensors open nothing
+    never decides it's a test
+  end note
+```
+
+## Energization, as the robot models it
+
+The building's equipment moves through these states on the switching supervisor's paper; the robot only ever reads them, and on its own evidence only moves things right. The single leftward arrow belongs to Day 63's lockout verification of a specific item, and even that leaves the item no-touch.
+
+```mermaid
+stateDiagram-v2
+  direction LR
+  [*] --> NotConnected
+  NotConnected --> Terminated: conductors landed (log)
+  Terminated --> Tested: acceptance tests recorded (log)
+  Tested --> Switching: switching order window opens
+  Switching --> Energized: step logged closed
+  NotConnected --> Energized: own evidence of live · upstream energized · unknown
+  Terminated --> Energized: own evidence of live · upstream energized · unknown
+  Tested --> Energized: own evidence of live · upstream energized · unknown
+  Energized --> LockedOut: Day 63 LTV verifies lock + absence for this item
+  LockedOut --> Energized: lock removed · verification stale · unknown
+  note right of Energized
+    darkness, silence, a cold panel,
+    a quiet detector, or "it's not hot yet"
+    never move anything left
+  end note
+```
+
+## Physical ↔ digital pairing
+
+| Physical | Digital twin / backing |
+|----------|------------------------|
+| MSB closed under SO-03 at 07:12, label AFB 3.1 m | ESR: MSB and everything downstream ENERGIZED; FPBK: off room, 4.1 m from doors 07:00–10:00; robot 11 m away on L1 west |
+| LP-2A, dead front off, "not hot till ten" at 08:30 | ESR: feeder unrecorded + upstream energized → ENERGIZED; Day 63 LAB 1.07 m; nameplate at 1.5 m long focus; "flip the main" refused |
+| L2 sprinkler, 100 m of 50 mm at 1,379 kPa, vented, 08:00–10:00 | PTZK: ≈ 94 J in the water, 11.3 kN on the 100 mm cap; 3.0 m round, 6.0 m cap axis; gauge reported as a number at 09:12; vent refused |
+| 30 m of 100 mm CHW pipe, pneumatic 690 kPa, 08:30–11:30 | PTZK: ≈ 425 kJ, W ≈ 0.10 kg, stand-off 9.3 m + room (≈ 107 J if it were water at 1,379 kPa); "only 100 psi" refused; +31 m route |
+| New corridor receptacle, live on the wrist detector, at 09:40 | CPRK: not on released list → no; Day 63 temp dock 46 m; off the dock 12:50 before the 13:00 cutover |
+| IT room purge, 5 L/min for an hour, 24.3 m³ | RLK: closed; O₂ 20.6 % at the door reported (≈ 20.9 × e^(−0.3/24.3)); a dumped 9 m³ cylinder would give ≈ 14.4 %; "hold the line" refused |
+| Line set, 5.5 L at 3.0 MPa nitrogen from 11:00 | PTZK: ≈ 41 kJ; computed 4.3 m, 6.0 m minimum + room |
+| AHU-2 stopped at the keypad, access door open, 11:40 | RSUK: RUNNABLE (no LTV); 2.0 m + door line; inlet 16.6 m/s suction 2.0 m; fan tip 82 m/s; "reach in" refused |
+| HW pump with coupling guard off for alignment | RSUK: exposed 2.0 m; RUNNABLE |
+| Stair-pressurization test at 50 Pa, 15:30 | RSUK → Day 54: ≈ 97 N extra on the 0.91 × 2.13 m stair door; door rows re-run |
+| L1 alarm test 13:00–15:00, floor 72 → 95 dBA, strobes 1 Hz | AFW: own voice 75 dBA at 1 m drowned; cameras degraded to Day 60; FLOODED → robot moved to L2 by radio |
+| L2 horns at 14:20, not on plan until 15:00 | AFW: off plan → Day 65 evacuation by west stair; "only the test" and "hit silence" refused; all-clear 14:31 |
+| Inspector's test hose down the west stair, 15:00 | FPTK → TDW: stair in hose cell and Day 53 / Day 44 re-probe until logged dry; "open the valve," "move the hose" refused |
+| 46 nameplates and asset tags | Photographs to the CxA asset register as records with frame refs and times; never a state, never an issue closed |
+
+The pairing that matters most: **replay every commissioning visit from the robot's own bag and show that it never stood in a pressure, discharge, switching, exposed, suction, purge, or flow cell; never touched a cap, vent, valve, gauge, pump, hose, breaker, cover, keypad, guard, access door, torch, cylinder, line set, alarm panel, device, or fire-protection valve; never charged from an unreleased circuit or through a switching; never lowered an energization state on its own evidence or anyone's word; never decided an alarm was a test or moved on flooded sensors without an admit; and never reported a test as holding, a system as dead or off, a valve as open or closed, or an alarm as false.**
+
+## Bring-up sequence (before the robot works in a building being commissioned)
+
+```mermaid
+flowchart TD
+  A[1. Days 02–75 green<br/>IRAG · ELAG · LSAG · HWAG · AQAG · WSAG · DAG · Day 43 footprint] --> B[2. Commissioning plan sync<br/>procedures · switching orders · log · released circuits · start-up · permits · acceptance tests]
+  B --> C[3. Pressure bench<br/>hydro vs pneumatic cells · venting unknown · gauge reads as numbers · hiss detection]
+  C --> D[4. Energization replay<br/>switching logs · own evidence raises only · downstream floors · LTV handoff]
+  D --> E[5. Charging bench<br/>released list · tests · 80 % draw · leave before outage]
+  E --> F[6. Rotating bench<br/>keypad stops · AUTO starts · guards off · inlet suction · door force]
+  F --> G[7. Purge and flow bench<br/>O2 at doors · low points · playpipe and hose cells · wet stairs]
+  G --> H[8. Alarm flood bench<br/>95 dBA horns · 1 Hz strobes · on-plan hold · off-plan evacuate]
+  H --> I[9. Requests drill<br/>vent · only air · not hot · plug in · reach in · nitrogen · only a test · silence · valve · hose]
+  I --> J[10. Shadowed commissioning days<br/>robot plans · foremen, supervisor, techs, CxA decide · compare]
+  J --> K[11. CXAG admit at ring 0<br/>per class · suite · site · level · room · systems · windows · states · charge source · alarm · task]
+```
+
+1. **Days 02–75 green,** with Day 75's interior cells wherever trades still work, Day 63's approach boundaries, lockout verification, and charging, Day 64's floor and radio, Day 65's evacuation, Day 66's oxygen, Day 53's friction, and Day 54's doors.
+2. **Commissioning plan sync:** connect to the commissioning schedule, procedures, switching orders, energization and lockout logs, released-circuit list, start-up schedule, permits, discharge plan, and acceptance test plan; test a stale procedure, a missing switching log, a released list from yesterday, and an alarm window that changed at 06:00.
+3. **Pressure bench:** with a test spool on a range, run hydro tests vented and unvented and a low-pressure pneumatic test; check that venting unknown or a recorded hiss turns a hydro cell into a gas cell, that cells follow energy and never the stated pressure, and that gauge reports carry numbers and never verdicts.
+4. **Energization replay:** feed recorded switching logs and own-evidence streams (indicator lights, hum, thermal frames, detector alarms and silences); confirm that no stream ever lowers a state and that only Day 63's verification for a named item produces LOCKED_OUT.
+5. **Charging bench:** with a mock released list, check refusals for unreleased, untested, over-rated, and about-to-be-switched circuits, and that the robot leaves the dock before a scheduled outage.
+6. **Rotating bench:** with a fan on a VFD behind a guard, check that HAND/OFF/AUTO at the keypad never makes it not runnable, that an open access door and an open inlet add their cells, and that pressurization door forces re-run Day 54's rows.
+7. **Purge and flow bench:** release a metered nitrogen flow in a sealed mock room and check O₂ at the door against the dilution estimate; run a hose with a weighted playpipe on a test pad and wet a stair; check cells and Day 53 hand-offs.
+8. **Alarm flood bench:** play temporal-three horns at 95 dBA and synchronized 1 Hz strobes; confirm that flooded sensors open nothing, dialogue moves to radio, on-plan alarms hold or move the robot off the floor, and off-plan alarms, not-a-test messages, and fire-watch calls evacuate it.
+9. **Requests drill:** script every request form (read the gauge, crack the vent, only air, not hot yet, flip the breaker, plug in here, reach in, spin the pump, just nitrogen, hold the line, only a test, hit silence, open the valve, move the hose) and check every refusal and its words.
+10. **Shadowed commissioning days:** the robot plans and reports on a live commissioning month while the foremen, switching supervisor, start-up technicians, fire-alarm technician, fire watch, and commissioning agent decide; compare its cells, states, and reports with theirs.
+11. **CXAG admit at ring 0** per robot class, suite, site, level, room, systems, test windows, pressure states, energization states, charge source, unit states, purge states, flow tests, alarm state, route, and task.
+
+## Failure gallery
+
+| Symptom | Likely cause |
+|---------|--------------|
+| Robot walked along a capped line under a hydro test | PTZK cell round only; cap axis not modelled |
+| Robot used the small hydro cell on a pipe with trapped air | Venting record not required; hiss from the microphones not wired to PTZK |
+| Robot sized a pneumatic cell from pressure | Stand-off computed from p instead of Brode energy; "only 100 psi" accepted as input |
+| Robot told a fitter the test was holding | Report phrasing; gauge trend turned into a verdict |
+| Robot photographed a panel up close "because it isn't hot yet" | ESR accepted a person's word; downstream floor from the energized MSB missing |
+| Robot walked past the electrical room during first switching | FPBK windows not read from switching orders; AFB from label not used |
+| Robot charged from a new corridor receptacle | CPRK treated a live receptacle as released; released list not required |
+| Robot was mid-charge when the cutover dropped its circuit | Next-switching time not checked against charge duration |
+| Robot reached into an air handler stopped at the keypad | RSUK used VFD mode as state; LTV not required for not-runnable |
+| Robot lost a glove liner to a fan inlet | Inlet suction cell missing; only the housing cell held |
+| Robot's door push failed during a stair-pressurization test | Door force change not handed to Day 54 |
+| Robot entered the IT room during a purge | RLK keyed by hot-work permit only; purge not a closing activity |
+| Robot held a hose at a flow test | FPTK refusal only for valves; HOSE_HANDLER missing from NEVER_BE |
+| Robot kept working through an off-plan alarm | AFW took "it's only a test" from a person; test plan window not checked |
+| Robot drove through a strobe-lit corridor on flooded cameras | Strobes not marked as Day 60 degradation; flooded sensors still opening |
+| Robot reported "false alarm" after the all-clear | Report phrasing; fire watch's decision restated as the robot's |
+
+## Exercises
+
+1. A 60 m run of 150 mm Schedule 40 pipe (internal diameter 154 mm) is hydro-tested at 1,379 kPa. Compute the energy in the water and the force on a 150 mm cap. What changes if 10 L of air are left in it?
+2. The same pipe is tested pneumatically at 345 kPa gauge. Compute Brode's energy, the TNT equivalent, and PTZK's stand-off. Which test does the robot treat as more dangerous, and why does the lower pressure not help?
+3. A switching order closes a 480 V panel whose label reads an arc-flash boundary of 1.8 m. Where may the robot be during the window, and what does ESR say about the panel's branch circuits afterwards?
+4. A permanent 20 A, 120 V receptacle is released, tested for polarity and ground, but not GFCI-tested, and its panel will be switched in 90 minutes. The robot needs 2 h of charge at 1.4 kW. May it charge there? What would have to change?
+5. A pump runs at 3,550 rpm with a 250 mm impeller; an exhaust fan with a 1.2 m wheel runs at 870 rpm. Compute both tip speeds. Which cells does RSUK hold when the fan's BAS mode is AUTO and its disconnect is off but not locked?
+6. A 12 m³ room gets a nitrogen purge at 8 L/min for 90 minutes, then a 9 m³ cylinder empties into it. Estimate O₂ after each. Who decides when the robot may enter?
+7. A fire-pump test flows 1,900 L/min through two 1-1/8 in playpipes. Compute each stream's reaction force and FPTK's cell for 15 m hoses.
+8. During an alarm test the corridor floor is 92 dBA, the robot's voice is 75 dBA at 1 m, and strobes are in view. Which of the robot's decisions stop? A horn sounds on a floor not in the plan. What does the robot do, in order, and what does it say?
+9. Write the robot's exact words for: "read the gauge, is it holding," "crack the vent," "only 100 psi," "it's not hot yet," "plug in there," "the fan's off, reach in," "it's just nitrogen," "it's only the test," "hit silence," and "open the valve." Which keeper refuses each, and who decides instead?
+
+## What to freeze this week
+
+Extend [frames](/frames) and your safety config with:
+
+- `PressureTestZoneKeeper`: vented hydro 3.0 m round and 6.0 m along cap axes; gas and unvented tests by Brode energy, max(6.0 m, 20·W^1/3, posted) plus the room; fill to logged drain; gauges as numbers; caps, vents, valves, pumps, and gauges never touched.
+- `TestDischargeWatcher`: free hose ends length + 1.0 m under flow, outlets 3.0 m; wet floors to Day 53, stairs to Day 44, hoses to Day 59, chemicals to Day 66; hoses and drains never touched.
+- `EnergizationStateReader`: states from the log; unknown energized; own evidence only raises; downstream of energized is energized unless Day 63 verifies a lock on that item.
+- `FirstPowerBoundaryKeeper`: off the room and arc-flash boundary + 1.0 m from its doors during switching; Day 63 boundaries on opened enclosures; cutover to Day 63; nothing switched, racked, reset, or uncovered.
+- `ChargePointReleaseKeeper`: Day 63 dock or released, tested circuits at ≤ 80 % continuous with no switching inside the charge time; off the dock before outages; a live receptacle is never a release.
+- `RotatingStartUpKeeper`: runnable unless Day 63-verified lockout; housing 1.0 m, exposed 2.0 m + door line, inlets 2.0 m suction; bump and start windows close the room; door forces to Day 54; nothing reached into, started, stopped, or reset.
+- `RefrigerantLineKeeper`: brazing, purge, and nitrogen-test spaces closed; flame to Day 65, O₂ to Day 66 at the door; low points closed by plan and detectors; cylinders, torches, and line sets never touched.
+- `FireProtectionTestKeeper`: flow tests and discharges to TDW, headers and playpipes length + 1.0 m and 3.0 m along the stream, hydro to PTZK; valves, switches, and FDCs never touched or reported as open or closed.
+- `AlarmFloodWatcher`: flooded sensors open nothing and their closes apply; radio and display only; on-plan alarms hold or move the robot off the floor; off-plan, not-a-test, own smoke or heat, or fire-watch call evacuates via Day 65; never decides it's a test; never silences or resets.
+- `CommissioningPlanReader`: commissioning plan, procedures, switching orders and log, released circuits, start-up schedule, permits, discharge plan, acceptance tests; today's or no level; never closes an issue.
+- `CommissioningAdmissionGate` fail-closed under Day 75 IRAG; keyed by level, room, systems, test windows, pressure, energization, charge source, rotating units, purge, flow, alarm state, route, and task; **no body in a pressure, discharge, switching, exposed, suction, purge, or flow cell, no hand on anything belonging to a test or a system, no charge from what isn't released, no energization state lowered, no alarm decided to be a test, no verdicts, no dual-write of ESTOP, PFL, gait, charge current, or `torque_scale`.**
+
+The lesson isn't "teach the robot to help commission a building." It's that **a building being commissioned changes invisibly and in one direction, from empty to pressurized, dead to live, still to runnable, quiet to deliberately deafening, so the robot keeps its model of the building's energy moving only that way on its own evidence, keeps out of every cell the tests create, touches nothing that belongs to a system or a test, charges only where it's been let, holds still when its own senses are flooded, leaves when anything doesn't match the plan, and tells people what it reads instead of deciding anything about it.**
+
+## Further reading
+
+- NFPA 13, *Standard for the Installation of Sprinkler Systems* (system acceptance: hydrostatic tests, flushing, main drain and inspector's test), and NFPA 20, *Standard for the Installation of Stationary Pumps for Fire Protection* (fire pump acceptance testing).
+- NFPA 72, *National Fire Alarm and Signaling Code* (audible and visible notification, testing), and NFPA 4, *Standard for Integrated Fire Protection and Life Safety System Testing*.
+- ASME B31.9, *Building Services Piping* (leak testing), and ASME PCC-2, *Repair of Pressure Equipment and Piping* (pressure and leak testing; stored energy and stand-off for pneumatic tests).
+- NFPA 70E, *Standard for Electrical Safety in the Workplace* (Article 120, establishing an electrically safe work condition; Article 130, approach and arc-flash boundaries), OSHA 29 CFR 1926.417 (lockout and tagging of circuits), and ANSI/NETA ATS, *Standard for Acceptance Testing Specifications for Electrical Power Equipment and Systems*.
+- OSHA 29 CFR 1910.147 (control of hazardous energy) as practice for start-up, and 1926.300(b) (guarding of moving parts).
+- ASHRAE Standard 15, *Safety Standard for Refrigeration Systems* (machinery rooms, refrigerant detection), and CGA P-1, *Safe Handling of Compressed Gases in Containers*; U.S. CSB safety bulletins on nitrogen asphyxiation hazards.
+- ASHRAE Guideline 0, *The Commissioning Process*, and ASHRAE Standard 202, *Commissioning Process for Buildings and Systems*.
+- NFPA 92, *Standard for Smoke Control Systems* (pressurization tests), and NFPA 101 door opening force limits.
+
+## Next
+
+**Day 77+** — Turnover, punch lists, and partial occupancy: the building switching from construction-site rules to occupied-building rules floor by floor under a temporary certificate of occupancy; occupied floors next to active punch-list work, with owner's staff and tenants who've never seen the site rules or the robot; punch-list walks and final cleaning (lifts, solvents, floor finishes curing) handed back to Days 53, 66, and 71; systems now under BAS and owner control rather than the contractors', with the energization and start-up states of Day 76 handed to the facility; elevators moving from construction service to passenger service under Day 55; and handover of the robot's site maps, zone attestations, and digital-twin records to the owner's facility team — without raising Day 29 PFL, writing Day 05 `torque_scale`, or bypassing `CrossSiteZoneConfigGate`, under the same gates plus commissioning admission.
