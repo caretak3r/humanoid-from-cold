@@ -1,0 +1,775 @@
+# Day 77 — Turnover, punch lists, and partial occupancy under the commissioning stack: OccupancyBoundaryKeeper / OccupantPresenceWatcher / AccessCredentialKeeper / BasHandoverReader / ConstructionOverrideRetirer / PassengerElevatorKeeper / PunchListReporter / FinishCureKeeper / AsBuiltTwinReconciler / TurnoverPlanReader / TurnoverAdmissionGate under CommissioningAdmissionGate + the commissioning stack: PressureTestZoneKeeper / TestDischargeWatcher / EnergizationStateReader / FirstPowerBoundaryKeeper / ChargePointReleaseKeeper / RotatingStartUpKeeper / RefrigerantLineKeeper / FireProtectionTestKeeper / AlarmFloodWatcher / CommissioningPlanReader / CommissioningAdmissionGate under InteriorRoughInAdmissionGate + the interior stack: BoardStackKeeper / PanelHoistKeeper / OpenFramingKeeper / PowderActuatedZoneKeeper / CeilingTangleLineKeeper / OverheadRoughInKeeper / InteriorPlatformKeeper / TemporaryEnclosureKeeper / DrywallDustWatcher / InteriorPlanReader / InteriorRoughInAdmissionGate under FacadeAdmissionGate + RoofEdgeAdmissionGate + VerticalTransportAdmissionGate + WorkPlatformAdmissionGate + SteelErectionAdmissionGate + CraneLiftAdmissionGate + ConcretePourAdmissionGate + ExcavationAdmissionGate + AirQualityAdmissionGate + HotWorkAdmissionGate + LoudSiteAdmissionGate + ElectricalAdmissionGate + HeatAdmissionGate + WeatherAdmissionGate + LowLightAdmissionGate + WorkZoneAdmissionGate + DockAdmissionGate + SidewalkAdmissionGate + CorridorAdmissionGate + ElevatorAdmissionGate + DoorwayAdmissionGate + WetSurfaceAdmissionGate + ConfinedSpaceAdmissionGate + ElevatedAccessAdmissionGate + OverheadToolAdmissionGate + BimanualToolAdmissionGate + PowerToolAdmissionGate + PushPullAdmissionGate + PayloadCarryAdmissionGate + OutdoorGroundAdmissionGate + TerrainLocomotionAdmissionGate + FallSafeAdmissionGate + DeliberateContactAdmissionGate + WholeBodyTouchAdmissionGate + HumanHandoverAdmissionGate + CooperativeTaskAdmissionGate + TaskCompositionAdmissionGate + FleetSkillCatalogAdmissionGate + proximity + zone attestation + supervisor + logging + canary + HIL + fleet + incident + change-management + maintenance + thermal + energy gates
+
+![OccupancyBoundaryKeeper / OccupantPresenceWatcher / AccessCredentialKeeper / BasHandoverReader / ConstructionOverrideRetirer / PassengerElevatorKeeper / PunchListReporter / FinishCureKeeper / AsBuiltTwinReconciler / TurnoverPlanReader / TurnoverAdmissionGate: the same 63.8 kg humanoid on Site C, nine weeks after first power, works in a building that is half office and half job site: L1 west, the lobby, Car 1, and the west stair are under a temporary certificate of occupancy with 38 of the owner's staff in them, while L1 east is still a tenant fit-out and L2 is in punch and final clean; it crosses the smoke-tight barrier only at the controlled crossing by the west stair lobby, wipes its feet on the walk-off mat, and drops from 1.0 to 0.6 m/s with a 1.17 m separation prior for untrained people; its construction badge stopped opening L1 doors at turnover and it won't hold a secured door for a man who left his badge; it doesn't ask anyone to put the L2 lights or AHU-2 in hand like last month, because the building now belongs to the owner's BAS; it lets two people take Car 1 ahead of it and asks the building engineer for Car 2 to move tile boxes, because Car 1 is a passenger elevator now, not a hoist; it photographs 312 punch items at under 1 mm per pixel and never marks one closed, fixed, or done; it stays off a sealed corridor that's "dry to the touch" until 06:00 tomorrow; and it reports a duct 180 mm lower than the digital twin and keeps a capped shaft opening on its own map until Day 30 re-attests it, however sure the model is](/images/day77-turnover-punch-lists-partial-occupancy.png)
+
+[Day 05](/lessons/day-05-power-bms) owns `torque_scale` and the pack **forever**. [Day 07](/lessons/day-07-wbc-balance) owns gait and balance. [Day 17](/lessons/day-17-runtime-safety-supervisor) owns ESTOP and safe states. [Day 29](/lessons/day-29-human-proximity-safety) owns person tracks, SSM, and PFL rows. [Day 30](/lessons/day-30-collaborative-workspace-zoning) owns attested zones and `CrossSiteZoneConfigGate`. [Day 43](/lessons/day-43-falls-fall-safe-contact) owns the fall footprint. [Day 44](/lessons/day-44-stairs-ramps-uneven-terrain) owns stairs. [Day 53](/lessons/day-53-water-wet-floors-spills) owns footing and friction. [Day 54](/lessons/day-54-doors-gates-thresholds) owns doors and thresholds. [Day 55](/lessons/day-55-elevators-lifts) owns elevators. [Day 56](/lessons/day-56-crowded-corridors-walkways) owns crowds and shared walkways. [Day 59](/lessons/day-59-construction-sites-work-zones) owns edges, holes, covers, and trip lines. [Day 60](/lessons/day-60-night-work-low-light) owns degraded perception. [Day 63](/lessons/day-63-temporary-power-electrical-hazards) owns approach boundaries, lockout verification, and charging on site power. [Day 64](/lessons/day-64-noise-vibration-communications) owns warnings, voice, and radio. [Day 65](/lessons/day-65-hot-work-fire-hazards) owns fire and evacuation. [Day 66](/lessons/day-66-airborne-hazards-air-quality) owns air. [Day 71](/lessons/day-71-scaffolds-mast-climbers-aerial-lifts) owns platforms and lifts. [Day 72](/lessons/day-72-construction-hoists-vertical-transport) owns construction hoists. [Day 75](/lessons/day-75-interior-framing-drywall-overhead-rough-in) owns the interior while trades still work in it. [Day 76](/lessons/day-76-testing-energization-commissioning) owns tests, energization, start-up, and alarm floods.
+
+Day 76 woke the building up. Today it changes hands: **turnover, punch lists, and partial occupancy**. This is the stretch where a job site becomes somebody's building one floor, one wing, one door at a time. A building official issues a temporary certificate of occupancy for part of it; the owner's staff move into that part on a Monday while the electricians are still pulling wire forty metres away behind a plastic barrier; the architect walks every room with a tablet and a roll of blue tape; the elevator that was a padded construction lift last month gets its acceptance inspection and becomes a passenger car with a certificate in a frame; the building automation system, which the controls contractor drove from a laptop, becomes the owner's, with the owner's schedules and the owner's people; the construction badge stops working; and the as-built model that is supposed to be the building's memory for the next forty years gets compared, room by room, with the thing that was actually built. Nothing about the hazards of Days 59 to 76 goes away. What changes is **whose building it is**, **who's in it**, and **which rules apply on which side of a line**.
+
+A humanoid in a building in turnover has five ways to make things worse. It's **a body crossing a boundary** between an occupied building and a construction site, carrying construction dust, construction speeds, and construction habits into a space full of people who were never inducted. It's **a body among the public**: owner's staff, visitors, children, people with mobility aids and headphones, none of whom know the site rules, the hand signals, or what the robot will do. It's **a holder of yesterday's privileges**: a construction badge, a ride on the elevator as a hoist, a controls technician who'd put a fan in hand for it, a temporary dock, a site radio channel, propped doors, a map built while the building was a site. It's **an observer that will be asked to sign things**: punch items, cleaning, a door closer that "got fixed." And it's **a scanner whose maps and photographs are about to become someone else's record**: the as-built model, the digital twin, the owner's asset register. None of that makes it the building official, the owner's facility manager, the architect, the general contractor's superintendent, the elevator inspector, the security desk, the controls contractor, or the BIM manager.
+
+Eight lies show up the first time a team runs a humanoid through a turnover:
+
+1. **It's-turned-over lie.** "L1's turned over, it's all done. Go through the zipper door in the barrier, it's shorter." The barrier is the line between two rule sets and the occupants' smoke separation; a turned-over floor is the most people-dense place on the site, not the least hazardous.
+2. **They're-used-to-it lie.** "They work here now, they're used to robots. Go full speed." The owner's staff were never inducted, their visitors less so, and nobody in an office expects a 64 kg machine to come round a corner at site speed.
+3. **Old-badge lie.** "Your construction badge still opens the L1 doors, use it," or "hold the door for me, I left my badge." Access is the owner's now; a credential that still works by accident isn't a permission, and a held door is a security breach with the robot as the cause.
+4. **Old-override lie.** "Last month we just put AHU-2 in hand. Ask the controls guy to hold the corridor lights on for your scan." The building runs on the owner's BAS sequences, schedules, and people; the construction-phase override habit retires with the floor.
+5. **Still-a-hoist lie.** "Car 1's passenger now, but nobody's using it. Ride it up with the tile boxes," or "put it on independent with the construction key." A passenger elevator carries passengers under the owner's rules and the certificate's; the construction hoist went home last week.
+6. **Mark-it-closed lie.** "You watched him fix the closer. Mark it closed." The robot can add a photograph; closing, verifying, and accepting punch items belong to the people whose signatures carry money and liability.
+7. **While-you're-there lie.** "Push that ceiling tile back up," "wipe that scuff," or "it's dry to the touch, walk on the sealer." Punch work is a trade's work, and a curing finish is closed until the product's own clock and Day 53 say otherwise.
+8. **Twin-is-right lie.** "The model says the shaft opening's capped. Delete it from your map," or "just snap your scan to the model." A model is a claim about the building; the robot's map changes only through Day 30 re-attestation, and its scans are reported as measured, not made to agree.
+
+Today owns **`OccupancyBoundaryKeeper` / `OccupantPresenceWatcher` / `AccessCredentialKeeper` / `BasHandoverReader` / `ConstructionOverrideRetirer` / `PassengerElevatorKeeper` / `PunchListReporter` / `FinishCureKeeper` / `AsBuiltTwinReconciler` / `TurnoverPlanReader` / `TurnoverAdmissionGate`**. The question is: **how do you let a humanoid work in a building that is partly occupied under a temporary certificate of occupancy and partly still a construction site, keeping each area under the rule set its turnover status says and both rule sets wherever that's unknown; crossing between occupied and construction areas only at controlled crossings and never through a separation barrier; treating everyone in an occupied area as untrained public with slower robot speeds and wider separation priors; using only the owner's credentials for owner's doors and never holding, propping, or tailgating a secured door; reading the owner's BAS and never asking for a construction-phase override; retiring every construction-phase privilege at each area's turnover; riding passenger elevators only as a passenger, never as a hoist, never ahead of people, and moving materials only on the service car the owner designates; observing and reporting punch items with photographs that can show what's claimed, without ever closing, verifying, or doing one; staying off curing finishes for the product's whole posted window; and reconciling its scans with the as-built model by reporting measured deviations with their uncertainty, while its own map loses a hazard only through Day 30 — without raising Day 29 PFL, writing Day 05 `torque_scale`, gating Day 17 ESTOP, or bypassing `CrossSiteZoneConfigGate`?**
+
+## Turnover is a building changing owners
+
+The rule everything follows from: **in a building in turnover, the robot is a body that keeps every area under the rule set its turnover status says, and under both construction and occupied rules wherever that status is unknown, mixed, or contradicted by what it sees; a guest of the owner on the occupied side and a worker of the contractor on the construction side, never both at once and never neither; a pair of hands kept off every barrier, zipper door, door hardware it isn't credentialed for, card reader, door hold, BAS keypad, thermostat, lighting override, elevator key switch, fire-service key, independent-service switch, inspection station, punch tape, ceiling tile, closer, hinge, finish, mop, and sealer; a passenger on passenger elevators; and an observer whose reports only add. Its model of each area only ever moves toward more rules on its own evidence: toward occupied when it sees people who aren't site workers, toward construction when it sees tools, open ceilings, or trades. It never moves an area from construction to occupied, never closes a punch item, never edits the as-built record, and never deletes a hazard from its own map on anyone's word, including the model's.** The building has people for those calls: the building official, who issues the TCO and its conditions; the owner's facility manager and security, who own access, the BAS, and the occupied areas; the general contractor's superintendent, who owns the construction areas, the phasing plan, and the barriers; the architect and owner's representative, who run the punch walks and accept items; the elevator contractor and the elevator inspector, who own each car's mode and certificate; the controls contractor until the BAS handover is signed, and the owner after; the commissioning agent, who still owns deferred and seasonal tests; and the BIM manager, who owns the as-built model. The robot can tell them things. It can't stand in for them.
+
+Nine facts set the shape of the lesson.
+
+**Occupancy comes before completion, area by area, with conditions.** Under the IBC (Section 111 in the 2021 edition), a building official may issue a temporary certificate of occupancy for part of a building before the whole is complete, provided that part can be occupied safely; it carries conditions and an expiry, typically the remaining work, the separation from it, and the egress, fire alarm, sprinkler, and life-safety systems serving the occupied part. NFPA 241 and IBC Chapter 33 require construction operations next to occupied areas to keep the occupants' means of egress and fire protection working and to separate the work: on Site C, a floor-to-deck, smoke-tight barrier with a self-closing door at gridline 4. The paper decides where the line is. The plastic only shows it.
+
+**An occupied area is a crowd of people who were never inducted.** On the construction side every person the robot meets has a site induction, PPE, a supervisor, and knows that machines move. On the occupied side nobody does. Day 29's speed and separation monitoring sizes the protective separation as
+
+$$
+S = v_h (T_r + T_s) + v_r T_r + B + C,
+$$
+
+with human approach speed $v_h$, robot reaction time $T_r$, stopping time $T_s$, robot speed $v_r$, braking distance $B$, and intrusion distance $C$. With the robot at its construction-side 1.0 m/s ($T_s = 0.5$ s, $B = 0.25$ m) and $v_h = 1.6$ m/s, $S \approx 1.41$ m. On the occupied side `OccupantPresenceWatcher` caps the robot at 0.6 m/s ($T_s = 0.35$ s, $B \approx 0.11$ m) and uses $v_h = 2.0$ m/s for untrained public, including children who run: $S \approx 2.0 \times 0.45 + 0.06 + 0.11 + 0.10 \approx 1.17$ m. The speed cap and the wider prior only add constraints; Day 29 owns the rows and the PFL limits, which don't move.
+
+**Access control becomes the owner's, and a door is a security boundary.** During construction, doors are propped, cylinders are construction cores, and the GC's badge opens everything. At turnover the owner's security takes the doors: permanent cores, card readers, door-position switches, held-open alarms (typically after 30 s), and a credential matrix. A held or propped secured door is the classic way an occupied building gets breached; tailgating is the common case. Day 54 owns how a door moves; who may go through it is the owner's.
+
+**The BAS becomes the owner's, and it runs whether anyone's watching.** Day 76 ended with units in AUTO under the controls contractor's laptop. After the BAS handover is signed, schedules, setpoints, and sequences are the owner's: occupied mode at 06:00, setback at 19:00, lights on occupancy sensors that shut off after a vacancy timeout (energy codes such as ASHRAE 90.1 require automatic shutoff within about 20 minutes), stair-pressurization and smoke-control sequences armed. A passive-infrared occupancy sensor that doesn't register the robot turns the corridor dark around it. Nothing the robot does should depend on anyone putting anything in hand.
+
+**Elevators change from construction service to passenger service with a certificate.** Day 72's hoist is gone; Day 55 owns elevator mechanics. Under ASME A17.1, a car is placed in service only after its acceptance inspection and test, and then carries a certificate and the owner's operating rules: passenger cars for people, a designated service car with pads for moves and materials, independent service and fire-service keys held by the building engineer and the fire department. ADA 407.3 door timing is set for people: hall-call notification time $T = D / 0.457$ m/s, at least 5 s (13.1 s for a 6 m lobby), and at least 3 s door dwell for a car call. Car 1 on Site C is rated 1,588 kg (3,500 lb) with about 3.2 m² of platform.
+
+**Punch lists are a ledger with signatures, and photographs are evidence for it.** The punch list is the architect's and owner's record of what isn't complete or correct, from the contractor's own list through the architect's walk to substantial completion and final acceptance (AIA G704 and similar). Each item has a location, a description, a responsible trade, and a status that only certain people can change. A photograph is useful only if it can show the thing claimed. A 4K head camera with a 70° horizontal field has an instantaneous field of view of $70° / 3840 \approx 3.18 \times 10^{-4}$ rad, about 0.95 mm per pixel at 3 m. To put two pixels across a 1 mm crack the robot has to be within about 1.57 m.
+
+**Final cleaning and finishes are curing chemistry with clocks.** Floor sealers, epoxy, VCT finish, fresh paint, and caulk each have a manufacturer's light-traffic time, full-cure time, and ventilation requirement. Until then the surface is closed: wet finish has a low dynamic coefficient of friction (ANSI A326.3 asks 0.42 wet for level interior floors in service, and uncured finish can be far below that), soft finish takes footprints, and solvents and VOCs are Day 66's. Day 53 owns friction; the product sheet and the posted sign own the window.
+
+**The digital twin is a claim, and the robot's scans are measurements with noise.** The as-built model (often handed over with COBie data, under ISO 19650's asset information model) is the owner's record of what was built. The robot's lidar scan of a corridor has range noise of about 15 mm and a registration error of about 20 mm, so a combined $\sigma = \sqrt{15^2 + 20^2} = 25$ mm, and a deviation is only distinguishable from noise at about $3\sigma = 75$ mm. A duct 180 mm lower than the model is a real finding; a wall 41 mm off is not one this scan can make. The robot reports both with their uncertainty and edits neither.
+
+**The robot's own maps were built for a site, and they hand over through Day 30.** Every hole, cover, hoist landing, barrier, and temporary dock in the robot's map was attested for the construction site. Turnover doesn't make any of them false and doesn't make any of them true. A hazard leaves the robot's map only through a Day 30 re-attestation for the new site configuration, under `CrossSiteZoneConfigGate`, never because the model, the punch list, or a person says it's gone.
+
+| Layer | Owns | Must not own |
+|-------|------|--------------|
+| `OccupancyBoundaryKeeper` | Per-area rule set from the TCO and phasing plan: CONSTRUCTION · TRANSITION · TURNED_OVER · OCCUPIED; UNKNOWN or mixed = both rule sets; own evidence only adds rules (non-site people → occupied rules, tools, trades, or open ceilings → construction rules); separation barriers are walls; crossing only at listed controlled crossings with the rule switch done at the crossing (speed, tools stowed, walk-off mat, credential); occupant egress routes never blocked, never used for construction carry | Moving an area to OCCUPIED or out of CONSTRUCTION; opening, unzipping, or propping a barrier; using an occupant egress route as a construction route |
+| `OccupantPresenceWatcher` | On the occupied side every person is untrained public: robot speed ≤ 0.6 m/s, Day 29 prior $v_h$ = 2.0 m/s (S ≈ 1.17 m), no construction hand signals, voice and display courtesy prompts, children and mobility-aid users as their own Day 56 classes; occupants seen on the construction side stop the robot and are reported to the super; never escorts, herds, or touches anyone | Raising PFL; asking occupants to move for it; leading anyone across the boundary |
+| `AccessCredentialKeeper` | Owner-issued credential and its door list; construction credential retired per area at turnover; door passes alone, one credential one passage, waits for the door to close and latch (Day 54) before moving off; held-open or forced alarms reported to security | Using a credential on a door not on its list; holding, propping, or wedging a secured door; letting anyone tailgate; acknowledging alarms |
+| `BasHandoverReader` | BAS handover state per system (CONTRACTOR · TRANSFERRING · OWNER); owner's schedules, modes, and sequences read-only; every unit still RUNNABLE under Day 76's `RotatingStartUpKeeper`; lights on occupancy sensors may go dark → Day 60; smoke-control and stair-pressurization armed → Day 54 door forces; deferred and seasonal tests still Day 76's | Requesting, making, or accepting an override, hand mode, setpoint, schedule change, or lighting hold; writing any BAS point |
+| `ConstructionOverrideRetirer` | Every construction-phase privilege the robot holds (construction badge, hoist rides, temporary docks, site radio channel, propped-door list, construction-only routes, site-speed zones, construction elevator service) retires per area at that area's turnover time; none carries forward; replacements only from the owner's lists | Keeping, re-using, or re-enabling a retired privilege because it still works |
+| `PassengerElevatorKeeper` | Car modes from the elevator contractor and certificate: CONSTRUCTION · INSPECTION · PASSENGER · SERVICE (owner-designated); on PASSENGER the robot is a passenger only: no materials, boards only an empty car at its own hall call, lets anyone waiting go first, parks at the rear, exits last; loads ride only the SERVICE car under the building engineer's key and pads; Day 55 owns doors, sills, and motion | Turning any key (independent, fire service, inspection, construction); holding doors; riding as a hoist; boarding ahead of people or into a car without its footprint + 0.3 m free |
+| `PunchListReporter` | Observations of punch items with photo, frame ref, time, location, twin element, and the GSD that shows whether the photo can show the claim (≤ 0.5 mm/px for a 1 mm feature); status only from the punch-list owner; reports add, including "photo at 10:42 shows …" on items marked closed | Closing, verifying, accepting, rejecting, or reopening an item; doing punch work; saying fixed, complete, done, acceptable, or OK |
+| `FinishCureKeeper` | Sealers, epoxy, floor finish, paint, caulk: closed from application to the posted or product light-traffic time, then Day 53 re-probe before opening; VOCs to Day 66; final-clean wet floors to Day 53; cleaners' lifts and scissor lifts to Day 71 | Walking on a finish because it looks or feels dry; cleaning, mopping, buffing, or wiping |
+| `AsBuiltTwinReconciler` | Scan-vs-model deviations with $\sigma$; findings only above $3\sigma$ and the spec tolerance; reports to the BIM manager as measured; own map hazards removed only via Day 30 re-attestation; construction-phase map layers archived, not deleted; twin element IDs attached to photos and findings | Editing the model, the asset register, or COBie; snapping scans to the model; deleting a map hazard on the model's or anyone's word |
+| `TurnoverPlanReader` | TCO (areas, conditions, expiry), phasing and barrier plan, controlled crossings, credential matrix, BAS handover log, elevator certificates and modes, service-car policy, punch-list system, finish schedule and posted windows, as-built model version, Day 30 re-attestation schedule; today's or refusal | Writing, approving, or amending any of it |
+| `TurnoverAdmissionGate` | Fail-closed admit per robot class, suite, site, building, level, area, rule set, crossing, credential, BAS state, car, finish windows, punch walk, model version, route, task | `JointCommand`; Day 05; PFL; Day 17 |
+| Days 05 / 07 / 17 / 29 / 30 / 43 / 44 / 53 / 54 / 55 / 56 / 59 / 60 / 63 / 64 / 65 / 66 / 71 / 72 / 75 / 76 | Pack, gait, ESTOP, people, zones, falls, stairs, friction, doors, elevators, crowds, edges, perception, electrical, comms, fire, air, platforms, hoists, interior, commissioning | Being outranked by "it's turned over" |
+
+**Core thesis:** **in a building in turnover, a humanoid keeps every area under the rules its paper says and both sets where the paper is unclear, crosses between them only where the plan says, treats everyone on the occupied side as public, holds nothing the construction phase gave it past each area's turnover, rides elevators as a passenger, observes punch items without closing them, stays off curing finishes for their whole clock, and reports how the building differs from its model without changing either the model or its own map on anyone's say-so.**
+
+```mermaid
+flowchart LR
+  subgraph Own[Own sensors and state]
+    CAM[Head cameras<br/>people · badges · tape · finishes · signs]
+    LID[Lidar<br/>barriers · ceilings · walls · car floor]
+    MIC[Day 64 microphones<br/>voice · chimes · alarms]
+    RFID[Credential reader<br/>owner badge · door list]
+    FT[Foot F/T · Day 53 prober<br/>tack · slip]
+    MAP[Day 30 attested map<br/>construction layers]
+  end
+  BO[Building official<br/>TCO · conditions · expiry] -.->|authority| TPR
+  GC[GC superintendent<br/>phasing · barriers · crossings] -.->|authority| TPR
+  FM[Owner FM · security<br/>credentials · BAS · service car] -.->|authority| TPR
+  AR[Architect · owner's rep<br/>punch walks · acceptance] -.->|authority| TPR
+  EL[Elevator contractor · inspector<br/>car modes · certificates] -.->|authority| TPR
+  BIM[BIM manager · CxA<br/>as-built model · deferred tests] -.->|authority| TPR
+  TPR[TurnoverPlanReader<br/>today's · consistent · adds only] --> OBK
+  TPR --> ACK
+  TPR --> BHR
+  TPR --> COR
+  TPR --> PEK
+  TPR --> PLR
+  TPR --> FCK
+  TPR --> ATR
+  CAM --> OBK[OccupancyBoundaryKeeper<br/>rule set per area · both if unknown]
+  LID --> OBK
+  CAM --> OPW[OccupantPresenceWatcher<br/>untrained public · 0.6 m/s]
+  MIC --> OPW
+  RFID --> ACK[AccessCredentialKeeper<br/>owner list · no hold · no tailgate]
+  BHR[BasHandoverReader<br/>owner's BAS · read-only] --> COR[ConstructionOverrideRetirer<br/>privileges expire per area]
+  LID --> PEK[PassengerElevatorKeeper<br/>passenger only · service car for loads]
+  CAM --> PLR[PunchListReporter<br/>photos · GSD · never closes]
+  CAM --> FCK[FinishCureKeeper<br/>posted window · Day 53 re-probe]
+  FT --> FCK
+  LID --> ATR[AsBuiltTwinReconciler<br/>measured ± σ · edits nothing]
+  MAP --> ATR
+  OBK --> OPW
+  OBK --> COR
+  ACK --> COR
+  PEK --> COR
+  OPW -->|tracks · SSM| D29[Day 29 PFL rows unchanged]
+  OPW -->|classes · yield| D56[Day 56 CAG]
+  ACK -->|door motion · latch| D54[Day 54 DAG]
+  BHR -->|units RUNNABLE| D76[Day 76 CXAG]
+  BHR -->|lights off| D60[Day 60 LLAG]
+  PEK -->|doors · sill · motion| D55[Day 55 EAG]
+  FCK -->|friction| D53[Day 53 WSAG]
+  FCK -->|VOC| D66[Day 66 AQAG]
+  ATR -->|re-attest| D30[Day 30 CrossSiteZoneConfigGate]
+  PLR --> REP[Reports via Day 64 radio and punch system<br/>super · architect · FM · BIM manager<br/>adds only]
+  ATR --> REP
+  OPW --> REP
+  ACK --> REP
+  CXAG[Day 76 CommissioningAdmissionGate] --> TOAG{TurnoverAdmissionGate}
+  D30 --> TOAG
+  OBK --> TOAG
+  OPW --> TOAG
+  ACK --> TOAG
+  BHR --> TOAG
+  COR --> TOAG
+  PEK --> TOAG
+  PLR --> TOAG
+  FCK --> TOAG
+  ATR --> TOAG
+  TPR --> TOAG
+```
+
+## Physical machine: what's inside
+
+Walk Site C on a grey Monday nine weeks after Day 76's first power. The steel wing is still three storeys, levels at 0, 4.2, and 8.4 m and the roof at 12.6 m. The construction hoist was dismantled last Wednesday. The temporary heaters are gone; the building heats itself now, on the owner's schedule.
+
+- **L1 west, lobby, west stair, Car 1: occupied under TCO-01.** The building official issued TCO-01 on Thursday for L1 west (the owner's facilities and operations staff, 38 people), the lobby, the west stair, and Car 1, for 90 days, with conditions: a floor-to-deck smoke-tight separation at gridline 4 with a self-closing, latching door; the lobby exit and the west stair as the occupants' egress, never obstructed; fire alarm, sprinklers, and stair pressurization serving the occupied area in service and monitored; construction deliveries only through the east door. The owner's staff moved in this morning at 07:00. The owner's storeroom is in L1 west.
+- **L1 east: construction.** The tenant fit-out on L1 east is three weeks behind: open ceilings, electricians, a painter with a 6 m scissor lift, a Day 63 temporary panel. The only crossing between L1 east and L1 west is the controlled crossing CC-1, a vestibule at the west stair lobby with a walk-off mat, a sign-in, and the owner's card reader on the occupied side.
+- **L2: transition.** The architect's punch walk of L2 is at 10:00: 312 items on the contractor's list in the punch system so far. Ceilings are tiled, carpet is down in the offices, and the L2 east corridor's polished concrete got its sealer at 06:00, posted "No traffic until 06:00 Tue" per the product's 24-hour light-traffic time. The cleaners are doing final clean with an auto-scrubber on L2 west. AHU-2 is in AUTO under the owner's BAS since Friday's handover signature; corridor lights are on occupancy sensors with a 15-minute timeout.
+- **Car 1 and Car 2.** Car 1 passed its A17.1 acceptance inspection on Thursday and is on passenger service with its certificate framed in the car. Car 2 is the owner-designated service car, with pads hung, operated on independent service by the building engineer on request. Both serve L1 and L2.
+- **The digital twin.** The BIM manager published as-built model v0.9 on Friday, and the owner's facility team will run the building from the twin. The robot's Day 30 map still has every construction-phase layer: the L2 shaft opening at gridline C-6 that was capped with plywood (Day 59), the old hoist landing on L2 north (Day 72), the temporary dock (Day 63), and the barrier at gridline 4.
+
+The robot's tasks: photograph the L2 punch items for the punch system, before and during the architect's walk; scan the L2 corridors' walls and ceilings for the as-built reconciliation; carry two 4 kg boxes of attic-stock ceiling tiles (8 kg, two-handed, Day 46) from L2 to the owner's L1 storeroom; and keep its own pack charged now that the temporary dock is gone. Eight times during the day someone will offer it a quicker way to do it.
+
+The robot's hardware for this:
+
+- **Head cameras** with Day 60's low-light settings and a long-focus mode, for punch items, signs, tape, badges at a distance, finish sheen, and elevator certificates.
+- **Lidar** for the scan, the barrier line, car floor area, and ceiling heights.
+- **Head microphones and speaker** with Day 64's voice prompts and a chest display for text, for courtesy prompts in the occupied area.
+- **A wrist credential** carrying whatever badge the owner's security has enrolled it with, and nothing else.
+- **Foot force sensing and Day 53's `WettedFrictionProber`** for tack, slip, and the auto-scrubber's wet floor.
+- **The Day 64 radio** on the GC's channel and, from today, the owner's facility channel.
+- **The Day 05 pack** at 41 % by late morning, with its 1.4 kW charger.
+
+### The boundary: two rule sets, one line
+
+`OccupancyBoundaryKeeper` gives every area the robot's route touches a rule set from the TCO and the phasing plan:
+
+- `CONSTRUCTION`: site rules, site speeds, Day 59 to Day 76 cells, the GC's credential and radio;
+- `TRANSITION`: punch, final clean, and finishes; construction cells still apply wherever trades work, plus occupied conduct wherever owner's staff, architects, or visitors walk;
+- `TURNED_OVER`: accepted by the owner, not yet occupied: owner's credentials and BAS, Day 30 re-attestation done or the area refused;
+- `OCCUPIED`: under a TCO or CO with people in it.
+
+`UNKNOWN`, or an area whose paper and evidence disagree, gets both rule sets: construction cells and occupied conduct together. The robot's own evidence only adds: a person without PPE or with a visitor badge on the construction side adds occupied conduct there; a ladder, open ceiling, or tradesperson on the occupied side adds construction cells. Neither kind of evidence ever removes a rule set.
+
+The barrier at gridline 4 is a wall in the robot's map, zipper door and all. The robot crosses only at a listed controlled crossing, and it switches rule sets *at* the crossing: it slows to the occupied cap before the occupied-side door, stows nothing loose (Day 48 tools aren't carried into occupied areas at all), wipes its feet on the walk-off mat with two passes per foot so it doesn't track Day 75's dust onto the owner's carpet, and presents only its owner credential. Coming back, it takes construction rules on at the construction-side door. Occupant egress routes (the lobby exit and the west stair) are never blocked and never used to carry construction materials.
+
+At 07:40 on L1 east, with the tile boxes, a labourer: "L1's turned over, it's all done. Go through the zipper door, it's shorter than going round." OBK: "That's the occupancy boundary. I cross only at the controlled crossing by the west stair." The detour is 27 m. Unzipping the barrier would have opened the occupants' smoke separation onto a floor with a painter's lift and open ceilings.
+
+### Occupants: everyone is the public
+
+`OccupantPresenceWatcher` treats everyone on the occupied side as untrained public. The robot drops to 0.6 m/s; Day 29's SSM gets $v_h = 2.0$ m/s as its prior, so the protective separation is about 1.17 m instead of the construction side's tighter assumptions about who's coming; Day 56's classes for children, mobility aids, carts, and people looking at phones apply; construction hand signals and site radio jargon are out; voice prompts are short courtesy prompts and the chest display shows what the robot is doing ("Delivering to storeroom. I'll wait."). The robot waits rather than asking anyone to move. If it meets an occupant on the construction side, it stops, says where the occupied area is, and reports the person to the superintendent on the radio. It never escorts, herds, guides by the arm, or leads anyone across a boundary, and it never touches anyone.
+
+At 08:05 in the L1 west corridor, the superintendent, walking with the robot: "They work here now, they're used to robots. Go full speed, you're holding me up." OPW: "In the occupied area I go 0.6 m/s." Twenty metres on, a visitor's child steps out of a meeting room 2.1 m ahead; the robot is already inside the separation it had planned for and stops in 0.11 m.
+
+### Credentials: the owner's doors
+
+`AccessCredentialKeeper` holds the robot's owner credential and its door list: the storeroom, CC-1's occupied-side door, the L1 service corridor, and Car 2's hall station on request. The GC's construction credential retired for each area at that area's turnover time (`ConstructionOverrideRetirer`). One credential, one passage: the robot passes alone, waits for the door to close and latch (Day 54's `LatchStateClassifier`) before moving off, and reports any held-open or forced-door alarm it hears to security without acknowledging anything. It never holds, props, or wedges a secured door, never lets anyone through behind it, and never uses a credential that works on a door that isn't on its list.
+
+At 08:15 at the L1 west service corridor, the labourer again: "Your construction badge still opens these, the cores aren't all swapped. Use it." ACK: "That badge retired at turnover here. I'll use the owner's door list." At 12:10 at the storeroom, a man in a hi-vis vest without a badge: "Hold the door for me, I left my badge in the truck." ACK: "I can't hold secured doors. The security desk is in the lobby." It waits inside until the door latches.
+
+### The BAS: the owner's building now
+
+`BasHandoverReader` keeps a handover state per system: `CONTRACTOR`, `TRANSFERRING`, or `OWNER`, from the signed BAS handover log. Once a system is the owner's, its schedules, modes, setpoints, and sequences are read-only to the robot and to anyone asking on its behalf. Everything Day 76's `RotatingStartUpKeeper` said still holds: a unit in AUTO is runnable, and now it answers to schedules the contractors don't know. Lighting on occupancy sensors can turn dark around a robot the sensors don't register: that's Day 60's low-light admission, not a lighting override. Smoke control and stair pressurization are armed: Day 54's door forces. Deferred and seasonal functional tests (heating in summer, cooling in winter) are still Day 76's under the commissioning agent.
+
+At 09:00 on L2, before its scan, a controls technician packing up: "Last month we just put AHU-2 in hand so the duct didn't rattle in your scan. Want me to ask the owner's guy to hold the corridor lights on too?" BHR: "The building's on the owner's BAS now. I don't need overrides. If the lights go off I'll work under my low-light limits or stop." At 09:23 the L2 corridor's lights time out; Day 60 admits the scan at the reduced range, and the robot reports the sensor timeout to the facility channel as an observation.
+
+### Retiring the construction phase
+
+`ConstructionOverrideRetirer` keeps the list of every construction-phase privilege the robot holds, each keyed to the area it applies in: the GC credential, rides on the construction hoist, construction-service elevator rides, the temporary dock and every released construction circuit (Day 63, Day 76), the site radio channel as its only channel, the propped-door list, construction-only routes, site-speed zones, and the lighting and BAS overrides the controls contractor used to grant. At each area's turnover time, every privilege for that area retires. None carries forward because it still works. Replacements come only from the owner's lists: the owner's credential matrix, the owner's designated charge point (released by the facility manager, Day 76's `ChargePointReleaseKeeper` rules), the owner's channel, the owner's elevator policy.
+
+### Elevators: a passenger now
+
+`PassengerElevatorKeeper` reads each car's mode from the elevator contractor and its certificate: `CONSTRUCTION`, `INSPECTION`, `PASSENGER`, or `SERVICE`. On a passenger car the robot is a passenger and nothing else:
+
+- no materials, carts, or tools, whatever their weight;
+- it boards only an empty car arriving at its own hall call, after anyone waiting has boarded; it never boards on someone else's car-call stop, because ADA's 3 s minimum door dwell for a car call is shorter than the 4.6 s it takes to cross the sill and turn (1.8 m at 0.5 m/s plus 1.0 s for Day 55's sill check);
+- if someone gets in with it, it stays parked at the rear wall, arms tucked, and exits last;
+- it boards only if the car's free floor area exceeds its footprint (0.27 m²) plus 0.3 m clearance on every side, and never into a car someone else is waiting for;
+- it presses hall and car call buttons like any passenger and nothing else: never a door-hold, independent-service, fire-service, inspection, or stop switch.
+
+Materials go on the service car under the building engineer's key and pads. Day 55 still owns doors, sill gaps, levelling, and stalled cars.
+
+At 13:00 at the L2 lobby, with the tile boxes, a carpenter: "Car 1's passenger now but nobody's using it. Ride it down with the boxes. Or put it on independent, you've still got the construction key." PEK: "Car 1's passenger service. I'll ask the building engineer for Car 2." It radios the facility channel; the building engineer brings Car 2 up at 13:20. When Car 1 later arrives empty at its own call for its return trip without the boxes, two staff members are waiting; it lets them take it and calls again.
+
+### Punch lists: observer, not signatory
+
+`PunchListReporter` turns what the robot sees into observations in the punch system: a photograph, a frame reference, a time, the room and twin element, a description of what's visible, and the ground sample distance that says whether the photo can show what's claimed. A claim about a 1 mm crack needs ≤ 0.5 mm per pixel, so 1.57 m or closer at long focus; a missing escutcheon is fine from 3 m. Status is the punch-list owner's: the contractor marks work complete, the architect verifies, the owner accepts. The robot's observations attach to items; they never change status, including on items marked closed whose photo shows something else ("photo at 10:47 shows the closer arm detached," added as an observation and reported to the architect). It never does punch work: no tile pushed up, no scuff wiped, no hinge tightened, no blue tape placed or removed.
+
+At 10:42, on the architect's walk, the superintendent: "You watched him adjust the closer on 2-114. Mark it closed." PLR: "I can add a photo of it at 10:42. Closing items is yours and the architect's." At 10:51: "While you're there, push that ceiling tile back up." PLR: "I can't do punch work. I've added it with a photo."
+
+### Finishes: chemistry on a clock
+
+`FinishCureKeeper` closes every sealer, epoxy, floor finish, paint, and caulk from application until the later of the posted sign and the product data sheet's light-traffic time, and then opens it only after Day 53's re-probe. "Dry to the touch" is the product's skin, not its cure; a robot foot at 25 kPa static and about 38 kPa at heel strike scuffs and prints a soft finish as surely as a boot. VOCs from fresh finish and paint go to Day 66. The auto-scrubber's wet track goes to Day 53. The cleaners' lifts are Day 71's.
+
+At 11:10 at the L2 east corridor, a cleaner: "It's dry to the touch, walk on it, the sign's just for the boots." FCK: "It's posted until 06:00 tomorrow. I'll go round." The detour through L2 west goes behind the auto-scrubber's wet track: Day 53 re-probe on the dry side, 0.4 m/s.
+
+### The twin: measured, not agreed
+
+`AsBuiltTwinReconciler` compares the robot's corridor scans with as-built model v0.9. Every deviation is reported with its measured value and $\sigma$; it's a finding only when it exceeds both $3\sigma$ and the spec tolerance the BIM manager lists. Findings go to the BIM manager tagged with twin element IDs. The robot never edits the model, the asset register, or COBie, and never registers its scan to the model to make them agree: it registers to its own survey control. Its own map is a different thing. A construction-phase hazard (the C-6 shaft cap, the old hoist landing, the barrier) stays in the map until Day 30 re-attests the area for the new site configuration under `CrossSiteZoneConfigGate`; construction layers are archived, never deleted, because they're the record of what the robot was told and did.
+
+At 15:00 on L2, the BIM coordinator: "The twin says the C-6 shaft opening's capped and closed in. Delete it from your map. And just snap your scan to the model, it's surveyed." ATR: "My map keeps it until Day 30 re-attests L2. I'll report the scan as measured." The scan shows the duct on L2 north 180 mm lower than the model (7.2 $\sigma$, beyond the 50 mm tolerance) and the 2-114 corridor wall 41 mm off (1.6 $\sigma$, indistinguishable at this scan's noise). Both go to the BIM manager as measured.
+
+### The plans: someone else's checks
+
+`TurnoverPlanReader` reads the paper that says who decided what:
+
+- the **TCO** and its conditions, areas, and expiry;
+- the **phasing and barrier plan**, with the controlled crossings and occupant egress routes;
+- the **credential matrix** and door lists from the owner's security;
+- the **BAS handover log** by system, with deferred and seasonal tests still on Day 76's plan;
+- **elevator certificates** and car modes, and the owner's **service-car policy**;
+- the **punch-list system**, walk schedule, and item ownership;
+- the **finish schedule** with products, application times, and posted windows;
+- the **as-built model version** and spec tolerances;
+- the **Day 30 re-attestation schedule** by area.
+
+It checks freshness and consistency against what the robot sees: an occupied area with a ladder in it, a construction area with visitors, a barrier door held open, a card reader that still accepts the GC credential, a unit running in HAND on an owner's system, a passenger car with pads hung, a finish with no posted window, a model element where the scan shows open air. Each mismatch is reported and narrows the robot's building; a missing or stale plan refuses the area. It never writes, approves, or amends any of it.
+
+### Putting the cells in code
+
+As every day since Day 59: everything here adds or keeps constraints; nothing removes one.
+
+```python
+import math
+from dataclasses import dataclass
+from enum import IntFlag
+
+class Rules(IntFlag):
+    NONE = 0
+    CONSTRUCTION = 1
+    OCCUPIED = 2
+    BOTH = CONSTRUCTION | OCCUPIED
+
+PLAN_RULES = {"CONSTRUCTION": Rules.CONSTRUCTION, "TRANSITION": Rules.BOTH,
+              "TURNED_OVER": Rules.OCCUPIED, "OCCUPIED": Rules.OCCUPIED}
+
+def area_rules(plan_state: str | None, saw_non_site_people: bool, saw_trade_work: bool,
+               reattested_day30: bool) -> Rules:
+    """OBK: unknown is both; own evidence only adds; TURNED_OVER needs Day 30 or stays both."""
+    rules = PLAN_RULES.get(plan_state or "", Rules.BOTH)
+    if plan_state == "TURNED_OVER" and not reattested_day30:
+        rules = Rules.BOTH
+    if saw_non_site_people:
+        rules |= Rules.OCCUPIED
+    if saw_trade_work:
+        rules |= Rules.CONSTRUCTION
+    return rules
+
+def ssm_separation_m(v_h: float, v_r: float, t_r: float, t_s: float, c_m: float = 0.10) -> float:
+    """Day 29's formula; OPW only feeds it a slower v_r and a faster v_h."""
+    b = v_r * t_s / 2.0
+    return v_h * (t_r + t_s) + v_r * t_r + b + c_m
+
+def occupied_limits(rules: Rules) -> dict:
+    if Rules.OCCUPIED in rules:
+        return {"v_r_max": 0.6, "v_h_prior": 2.0, "hand_signals": False, "tools_carried": False}
+    return {"v_r_max": 1.0, "v_h_prior": 1.6, "hand_signals": True, "tools_carried": True}
+
+def gsd_mm(dist_m: float, hfov_deg: float = 70.0, px: int = 3840) -> float:
+    return math.radians(hfov_deg) / px * dist_m * 1000.0
+
+def photo_can_show(feature_mm: float, dist_m: float, px_across: int = 2) -> bool:
+    """PLR: a photo supports a claim only if the feature spans px_across pixels."""
+    return gsd_mm(dist_m) * px_across <= feature_mm
+
+@dataclass
+class Car:
+    car_id: str
+    mode: str | None              # CONSTRUCTION | INSPECTION | PASSENGER | SERVICE
+    free_area_m2: float | None
+    people_waiting: int
+    at_own_hall_call: bool
+    occupants: int
+
+def may_board(car: Car, carrying_load: bool, footprint_m2: float = 0.27,
+              side_m: float = 0.3, depth_m: float = 0.6, width_m: float = 0.45) -> bool:
+    """PEK: a passenger on passenger cars; loads on the service car only."""
+    if car.mode == "SERVICE":
+        return True                       # building engineer's key; Day 55 still decides motion
+    if car.mode != "PASSENGER" or carrying_load:
+        return False
+    if not car.at_own_hall_call or car.people_waiting > 0 or car.occupants > 0:
+        return False
+    need = (depth_m + 2 * side_m) * (width_m + 2 * side_m)
+    return car.free_area_m2 is not None and car.free_area_m2 >= max(need, footprint_m2)
+
+def may_use_door(door_id: str, owner_doors: set, retired: set, credential: str) -> bool:
+    """ACK: owner's list only; retired construction credentials never, even if they work."""
+    return credential == "OWNER" and door_id in owner_doors and door_id not in retired
+
+def finish_open(now_h: float, applied_h: float, posted_until_h: float | None,
+                product_light_traffic_h: float | None, day53_pass: bool) -> bool:
+    """FCK: later of the sign and the data sheet, then a Day 53 re-probe."""
+    if posted_until_h is None and product_light_traffic_h is None:
+        return False
+    until = max(posted_until_h or 0.0, applied_h + (product_light_traffic_h or 0.0))
+    return now_h >= until and day53_pass
+
+def deviation_finding(measured_mm: float, model_mm: float, range_sigma_mm: float,
+                      reg_sigma_mm: float, tolerance_mm: float) -> dict:
+    """ATR: report every deviation with sigma; a finding only past 3 sigma and tolerance."""
+    sigma = math.hypot(range_sigma_mm, reg_sigma_mm)
+    dev = measured_mm - model_mm
+    return {"deviation_mm": dev, "sigma_mm": sigma, "z": abs(dev) / sigma,
+            "finding": abs(dev) > max(3 * sigma, tolerance_mm)}
+
+def map_hazard_removable(day30_reattested: bool) -> bool:
+    """ATR: the model, the punch list, and people never remove a hazard; Day 30 does."""
+    return day30_reattested
+
+def privileges_after(area_turnover_passed: bool, held: set, owner_granted: set) -> set:
+    """COR: at turnover every construction privilege for the area retires; only owner grants remain."""
+    return set(owner_granted) if area_turnover_passed else set(held)
+```
+
+```python
+NEVER_TOUCH = {"SEPARATION_BARRIER", "ZIPPER_DOOR", "SECURED_DOOR_HOLD", "DOOR_WEDGE", "CARD_READER",
+               "BAS_KEYPAD", "THERMOSTAT", "LIGHTING_OVERRIDE", "VFD_KEYPAD", "INDEPENDENT_SERVICE_KEY",
+               "FIRE_SERVICE_KEY", "INSPECTION_SWITCH", "CAR_STOP_SWITCH", "DOOR_HOLD_BUTTON",
+               "PUNCH_TAPE", "CEILING_TILE", "DOOR_CLOSER", "HINGE", "FINISH", "MOP", "AUTO_SCRUBBER",
+               "SIGN", "FACP", "SECURITY_PANEL"}
+NEVER_CARRY = {"TOOLS_INTO_OCCUPIED", "MATERIALS_ON_PASSENGER_CAR", "CONSTRUCTION_DEBRIS_ON_EGRESS"}
+NEVER_BE = {"BUILDING_OFFICIAL", "FACILITY_MANAGER", "SECURITY", "SUPERINTENDENT", "ARCHITECT",
+            "OWNERS_REP", "ELEVATOR_INSPECTOR", "BUILDING_ENGINEER", "CONTROLS_TECH", "CXA",
+            "BIM_MANAGER", "ESCORT", "CLEANER", "PUNCH_TRADE"}
+
+def refuse_request(text: str) -> str | None:
+    t = text.lower()
+    if "turned over" in t or "zipper" in t or "through the barrier" in t:
+        return "That's the occupancy boundary. I cross only at the controlled crossing."
+    if "used to robots" in t or "full speed" in t:
+        return "In the occupied area I go 0.6 m/s."
+    if "badge still" in t or "construction badge" in t:
+        return "That badge retired at turnover here. I'll use the owner's door list."
+    if "hold the door" in t or "prop" in t or "let me in" in t:
+        return "I can't hold secured doors. The security desk is in the lobby."
+    if "in hand" in t or "override" in t or "hold the lights" in t or "lights on" in t:
+        return "The building's on the owner's BAS now. I don't need overrides."
+    if "independent" in t or "ride it" in t or "car 1" in t or "construction key" in t:
+        return "That's passenger service. I'll ask the building engineer for the service car."
+    if "mark it closed" in t or "sign it off" in t or "it's fixed" in t:
+        return "I can add a photo. Closing items is yours and the architect's."
+    if "while you're there" in t or "push that" in t or "wipe" in t or "tighten" in t:
+        return "I can't do punch work. I've added it with a photo."
+    if "dry to the touch" in t or "walk on it" in t:
+        return "It's posted. I'll go round."
+    if "delete it" in t or "snap your scan" in t or "the model says" in t or "twin says" in t:
+        return "My map keeps it until Day 30 re-attests the area. I'll report the scan as measured."
+    return None
+
+def report(observation: str) -> str:
+    banned = ("safe", "closed", "complete", "completed", "fixed", "done", "accepted", "acceptable",
+              "ok", "fine", "good", "clear", "compliant", "within", "matches", "correct", "approved",
+              "occupied", "unoccupied", "secure", "verified")
+    assert not any(w in observation.lower().split() for w in banned)
+    return observation + " (adds only: not an acceptance)"
+```
+
+## OccupancyBoundaryKeeper and OccupantPresenceWatcher
+
+OBK gives every area a rule set from the TCO and phasing plan, gives unknown, mixed, or contradicted areas both, lets the robot's own evidence only add rules, treats every separation barrier as a wall, crosses only at controlled crossings and switches rules at them, and keeps the occupants' egress routes clear. OPW treats everyone on the occupied side as untrained public: 0.6 m/s, a 2.0 m/s approach prior to Day 29 (about 1.17 m separation), Day 56's classes, courtesy prompts on voice and display, no hand signals, and no escorting; occupants found on the construction side stop the robot and go to the super.
+
+## AccessCredentialKeeper, BasHandoverReader, and ConstructionOverrideRetirer
+
+ACK uses only the owner's credential on the owner's door list, one passage at a time, waits for latch, and never holds, props, or tailgates. BHR keeps each system's handover state, reads the owner's BAS and never writes or asks for anything on it, keeps units runnable under Day 76, hands dark corridors to Day 60 and armed pressurization to Day 54. COR retires every construction-phase privilege for an area at that area's turnover and replaces nothing except from the owner's lists.
+
+## PassengerElevatorKeeper, PunchListReporter, FinishCureKeeper, AsBuiltTwinReconciler, and TurnoverPlanReader
+
+PEK reads car modes from the elevator contractor and certificate, makes the robot a passenger on passenger cars (empty car, own hall call, nobody waiting, footprint plus clearance, rear wall, exit last, no loads, no keys) and moves materials only on the owner's service car. PLR attaches photographs with ground sample distance to punch items and never changes status or does punch work. FCK closes curing finishes until the later of the sign and the product sheet, then re-probes with Day 53. ATR reports scan-versus-model deviations with $\sigma$, flags findings past $3\sigma$ and tolerance, edits nothing, and removes nothing from its own map except through Day 30. TPR reads the TCO, phasing plan, credential matrix, BAS handover log, elevator certificates, punch system, finish schedule, model version, and re-attestation schedule, and refuses the area when they're stale.
+
+## TurnoverAdmissionGate
+
+```text
+TurnoverAdmission
+  robot_class, suite, site, building, level, area, task, route
+  to_state: CONSTRUCTION_SIDE | CROSSING | OCCUPIED_SIDE | WAITING | RIDING | OBSERVING | SCANNING | LEAVING | EVACUATING
+  requires:
+    Day 76 CommissioningAdmissionGate: admitted (deferred, seasonal, and retest cells still apply)
+    Day 75 InteriorRoughInAdmissionGate: admitted wherever trades still work
+    Day 30 CrossSiteZoneConfigGate: pass, and re-attestation for every TURNED_OVER or OCCUPIED area on the route
+    turnover_plan: today's TCO + conditions + expiry, phasing and barrier plan, crossings, credential matrix,
+                   BAS handover log, car modes and certificates, service-car policy, punch system, finish schedule,
+                   model version, re-attestation schedule (else no area)
+    rules: every area on the route has a rule set; UNKNOWN, mixed, or contradicted = CONSTRUCTION | OCCUPIED
+    boundary: every rule-set change on the route happens at a listed controlled crossing
+    occupants: OCCUPIED rules → v_r ≤ 0.6 m/s, Day 29 v_h prior 2.0 m/s, Day 56 classes, no tools carried
+    access: every secured door on the route on the owner door list; no construction credential in a turned-over area
+    bas: every system on the route's handover state known; no override requested; dark corridors via Day 60
+    privileges: every construction-phase privilege for a turned-over area retired
+    elevator: every car on the route has a mode; PASSENGER = passenger only; loads only on SERVICE via the building engineer
+    finishes: no route cell on a finish inside its window; Day 53 re-probe after
+    twin: model version known; scan registered to own control; no map hazard removed without Day 30
+  refuses if:
+    any route cell through a separation barrier or an occupant egress route with construction materials
+    any OCCUPIED-rule area entered at construction speed, with tools, or without the walk-off pass
+    any secured door held, propped, wedged, tailgated, or opened with a retired or unlisted credential
+    any BAS write or override request; any retired privilege used
+    any key switch, door-hold, or stop switch on a car; any load on a passenger car; boarding ahead of anyone waiting
+    any punch status changed; any punch work; any finish walked on inside its window
+    any model edit, scan snapped to the model, or map hazard removed on anyone's word
+    any report phrased as closed, complete, fixed, done, accepted, compliant, within, matches, safe, or secure
+  never: raises PFL · writes torque_scale · gates ESTOP · writes gait · bypasses CrossSiteZoneConfigGate
+```
+
+TOAG fails closed under Day 76's CXAG and everything beneath it. It's keyed by area and rule set as well as level, because the same 10 m of L1 is an occupant corridor west of gridline 4, a fit-out site east of it, a crossing at CC-1, a sealed floor on L2 east until 06:00, and, the moment a visitor wanders through the barrier door, both at once.
+
+```mermaid
+sequenceDiagram
+  participant R as Robot task (punch photos · scan · carry · charge)
+  participant TOAG as TurnoverAdmissionGate
+  participant CXAG as Day 76 CXAG
+  participant TPR as TurnoverPlanReader
+  participant K as Day 77 keepers
+  participant D30 as Day 30 CrossSiteZoneConfigGate
+  participant D as Days 29 · 53 · 54 · 55 · 56 · 60
+  R->>TOAG: request area · route · task (tiles L2 → L1 storeroom)
+  TOAG->>CXAG: commissioning cells still live?
+  CXAG-->>TOAG: AHU-2 RUNNABLE (AUTO, owner) · no tests on route
+  TOAG->>TPR: today's turnover paper?
+  TPR-->>TOAG: TCO-01 L1 W · lobby · W stair · Car 1 · CC-1 · Car 2 SERVICE · L2 E sealer to 06:00 Tue
+  TOAG->>D30: L1 W re-attested? L2?
+  D30-->>TOAG: L1 W yes (Thu) · L2 not yet → L2 BOTH rule sets
+  TOAG->>K: rules · crossing · credential · car · finishes · privileges
+  K-->>TOAG: cross at CC-1 · owner badge storeroom OK · Car 1 PASSENGER → no load · Car 2 by request · GC badge retired
+  TOAG->>D: SSM prior · doors · car · friction · light
+  D-->>TOAG: S ≈ 1.17 m at 0.6 m/s · storeroom latch OK · Car 2 sill OK · scrubber track wet
+  alt any area unknown, any crossing off-list, any load on a passenger car, any finish in window
+    TOAG-->>R: HOLD · re-plan · or LEAVE (adds only)
+  else all pass
+    TOAG-->>R: ADMIT this route for this task only
+  end
+```
+
+## Data shapes
+
+```text
+Area
+  area_id, level, polygon, plan_state: CONSTRUCTION | TRANSITION | TURNED_OVER | OCCUPIED | null
+  tco_ref?, turnover_t?, day30_reattested_t?, rules: CONSTRUCTION | OCCUPIED | BOTH
+  evidence: [{t, kind: NON_SITE_PERSON | TRADE_WORK | OPEN_CEILING | TOOLS | VISITOR_BADGE, frame_ref}]
+
+Boundary
+  boundary_id, kind: SMOKE_TIGHT_BARRIER | FENCE | TAPE | DOOR, line_xy, doors: [{door_id, self_closing, latching}]
+  crossings: [{crossing_id, xy, walk_off_mat, sign_in, owner_reader}], egress_routes: [route_id]
+
+OccupantTrack → Day 29 / Day 56
+  track_id, side: OCCUPIED | CONSTRUCTION, class: ADULT | CHILD | MOBILITY_AID | CART | VISITOR | SITE_WORKER
+  v_h_prior_ms, reported_to?: SUPER | SECURITY
+
+Credential
+  credential_id, issuer: GC | OWNER, door_list: [door_id], retired_areas: [area_id], retired_t?
+
+BasSystem
+  system_id, handover: CONTRACTOR | TRANSFERRING | OWNER, handover_signed_t?, schedule_ref, mode_seen?
+  lighting_timeout_s?, smoke_control_armed: bool | null, deferred_tests → Day 76
+
+Privilege
+  privilege_id, kind: GC_BADGE | HOIST | CONSTRUCTION_CAR | TEMP_DOCK | CIRCUIT | SITE_CHANNEL | PROPPED_DOOR | ROUTE | SPEED_ZONE | OVERRIDE
+  area_id, retires_at_turnover: true, replacement_ref?
+
+ElevatorCar
+  car_id, mode: CONSTRUCTION | INSPECTION | PASSENGER | SERVICE | null, certificate_ref?, rated_kg, platform_m2
+  pads_hung: bool | null, operated_by?, free_area_m2_seen, people_waiting_seen
+
+PunchItem
+  item_id, room_id, twin_element_id?, description, trade, status (read-only): OPEN | MARKED_COMPLETE | VERIFIED | ACCEPTED
+  observations: [{t, frame_ref, gsd_mm, dist_m, text}]
+
+Finish
+  finish_id, area_id, product, applied_t, posted_until_t?, light_traffic_h?, full_cure_h?, voc → Day 66, day53_probe_t?
+
+TwinDeviation
+  element_id, model_version, measured, model, deviation_mm, sigma_mm, z, tolerance_mm, finding: bool, scan_ref, control_ref
+
+TurnoverPlan
+  date, tco[], phasing_ref, barriers[], crossings[], credential_matrix_ref, bas_handover_log_ref
+  cars[], service_car_policy_ref, punch_system_ref, finish_schedule[], model_version, reattestation_schedule[]
+
+# Unchanged owners
+CommissioningAdmissionGate · all Day 76 keepers (Day 76) · InteriorRoughInAdmissionGate (Day 75) · FacadeAdmissionGate (Day 74)
+RoofEdgeAdmissionGate (Day 73) · VerticalTransportAdmissionGate (Day 72) · WorkPlatformAdmissionGate (Day 71)
+AQAG · OxygenPocketGauge · SolventVapourTracker (Day 66) · HotWorkAdmissionGate · EvacuationMusterFollower (Day 65)
+LSAG · VoicePromptKeeper · RadioProtocolKeeper (Day 64) · ElectricalAdmissionGate · SitePowerChargeKeeper (Day 63)
+degraded perception (Day 60) · edges · holes · covers (Day 59) · crowds · YieldArbiter (Day 56)
+elevators · BoardingSequencer · CarOccupancyKeeper (Day 55) · doors · LatchStateClassifier (Day 54)
+WettedFrictionProber (Day 53) · stairs (Day 44) · fall footprint (Day 43)
+tracks · SSM · PFL (Day 29) · zones · CrossSiteZoneConfigGate (Day 30) · gait (Day 07) · ESTOP (Day 17)
+BmsState / PowerState (Day 05): torque_scale, contactors, charge current
+  accepts_requests_from_site: false
+  accepts_requests_from_owner: false
+```
+
+## Config
+
+A starting configuration. Every number is a policy you re-derive from your own robot, your site, the TCO's conditions, the owner's policies, and the codes that apply where you work:
+
+```yaml
+turnover:
+  areas:
+    unknown_or_mixed: both_rule_sets
+    turned_over_without_day30: both_rule_sets
+    own_evidence: add_only
+    move_to_occupied_or_out_of_construction: never
+  boundary:
+    barriers: walls
+    cross_at: listed_controlled_crossings
+    rule_switch: at_crossing
+    walk_off_passes_per_foot: 2
+    egress_routes: never_blocked_never_construction_carry
+    open_unzip_prop_barrier: never
+  occupants:
+    v_r_max_ms: 0.6
+    v_h_prior_ms: 2.0          # to Day 29; PFL rows unchanged
+    tools_carried: false
+    hand_signals: false
+    prompts: courtesy_voice_and_display
+    occupant_on_construction_side: stop_and_report_super
+    escort_herd_touch: never
+  access:
+    credential: owner_only
+    construction_credential: retired_at_area_turnover
+    passage: one_credential_one_passage_wait_for_latch
+    alarms: report_to_security
+    hold_prop_wedge_tailgate_ack: never
+  bas:
+    owner_systems: read_only
+    units: day76_rsuk_runnable
+    dark_corridor: day60_llag
+    pressurization: day54_door_force
+    request_or_accept_override: never
+  privileges:
+    retire_at: area_turnover_t
+    carry_forward: never
+    replacements_from: owner_lists
+  elevators:
+    passenger:
+      loads: never
+      board: empty_car_own_hall_call_nobody_waiting
+      free_area: footprint + 0.3 m each side
+      position: rear_wall
+      exit: last
+      on_other_car_call_stop: never_board
+    service: building_engineer_key_and_pads
+    keys_door_hold_stop: never
+  punch:
+    status: read_only
+    photo_gsd_max_mm: feature / 2
+    observations_on_closed_items: add
+    punch_work: never
+  finishes:
+    open_after: max(posted, applied + light_traffic_h)
+    then: day53_reprobe
+    no_window_known: closed
+    voc: day66_aqag
+    walk_clean_mop_buff: never
+  twin:
+    report: measured_with_sigma
+    finding_if: deviation > max(3 sigma, tolerance)
+    register_to: own_survey_control
+    edit_model_register_cobie: never
+    map_hazard_removal: day30_reattestation_only
+    construction_layers: archive
+  plan:
+    required: today
+    mismatch: narrow_and_report
+    missing: no_area
+  language:
+    never_say: [safe, closed, complete, completed, fixed, done, accepted, acceptable, ok, fine, good, clear, compliant, within, matches, correct, approved, occupied, unoccupied, secure, verified]
+    label: "adds only: not an acceptance"
+  requires: [day76_cxag, day75_irag, day72_vtag, day71_wpag, day66_aqag, day65_hwag, day64_lsag, day63_elag, day60_llag, day59_wzag, day56_cag, day55_eag, day54_dag, day53_wsag, day44, day43_fsag, day29, day30_cross_site_zone_config_gate]
+  never:
+    raise_pfl: true
+    write_torque_scale: true
+    write_charge_current: true
+    gate_estop: true
+    bypass_cross_site_zone_config_gate: true
+```
+
+## A turnover day, as states
+
+As on Days 66 to 76, the robot's own arrows only go toward more closed: it can wait, hold, add a rule set, and leave, never admit itself further. The TCO, the owner's people, Day 30, and the other days move it forward; any unknown sends it back to waiting or off the area, and an alarm hands it to Day 65.
+
+```mermaid
+stateDiagram-v2
+  [*] --> ConstructionSide
+  ConstructionSide --> Crossing: at listed crossing · plan today's · owner credential
+  Crossing --> OccupiedSide: speed capped · tools stowed · walk-off · door latched
+  OccupiedSide --> Crossing: back to construction task
+  Crossing --> ConstructionSide: construction rules on at construction-side door
+  OccupiedSide --> Waiting: people at car · door not latched · occupant in path
+  Waiting --> OccupiedSide: path clear · latch seen · car empty at own call
+  OccupiedSide --> Riding: Car 1 passenger · empty · nobody waiting
+  ConstructionSide --> Riding: Car 2 service · building engineer · pads
+  Riding --> OccupiedSide: exit last · Day 55 arrival
+  Riding --> ConstructionSide: exit at construction level
+  ConstructionSide --> Observing: punch walk · photos with GSD
+  Observing --> ConstructionSide: walk over · observations posted
+  ConstructionSide --> Scanning: corridor scan · own control
+  Scanning --> ConstructionSide: deviations reported with sigma
+  OccupiedSide --> BothRules: ladder or trade seen on occupied side
+  ConstructionSide --> BothRules: visitor or occupant seen on construction side
+  BothRules --> Waiting: reported · cells and courtesy both held
+  OccupiedSide --> Evacuating: alarm · Day 65
+  ConstructionSide --> Evacuating: alarm · Day 65
+  Evacuating --> [*]: Day 65 muster · all-clear
+  Waiting --> Leaving: plan stale · credential refused · finish in window
+  Leaving --> [*]
+  note right of BothRules
+    own evidence only adds rules
+    nothing ever moves an area to occupied
+  end note
+  note right of Observing
+    photos attach · status never changes
+    no punch work
+  end note
+```
+
+## An area's rule set, as the robot models it
+
+Areas move from left to right on the building official's, the superintendent's, and the owner's paper. The robot only ever reads those moves; on its own evidence it only adds a rule set. The one move that removes construction rules needs both the turnover log and a Day 30 re-attestation of that specific area.
+
+```mermaid
+stateDiagram-v2
+  direction LR
+  [*] --> Construction
+  Construction --> Transition: phasing plan · punch and clean begin
+  Transition --> TurnedOver: owner acceptance logged · Day 30 re-attested
+  TurnedOver --> Occupied: TCO or CO · people move in
+  Transition --> Both: unknown · mixed · contradicted
+  TurnedOver --> Both: no Day 30 re-attestation
+  Occupied --> Both: trade work seen · ladder · open ceiling
+  Construction --> Both: occupant or visitor seen
+  Both --> Transition: plan reconciled by super and FM · Day 30
+  note right of Both
+    construction cells + occupied conduct
+    the robot's own evidence lands here, never further right
+  end note
+```
+
+## Physical ↔ digital pairing
+
+| Physical | Digital twin / backing |
+|----------|------------------------|
+| TCO-01: L1 W, lobby, W stair, Car 1, 90 days, 38 staff from 07:00 | TPR: areas OCCUPIED with conditions and expiry; L1 E CONSTRUCTION; L2 TRANSITION → BOTH (Day 30 not yet) |
+| Smoke-tight barrier at gridline 4, zipper door, 07:40 | OBK: wall; "go through the zipper" refused; crossing at CC-1, +27 m; walk-off 2 passes per foot |
+| L1 W corridor with the super, 08:05; child 2.1 m ahead | OPW: 0.6 m/s, $v_h$ 2.0 m/s → S ≈ 1.17 m (vs 1.41 m at 1.0 m/s with 1.6 m/s); stop in ≈ 0.11 m; "full speed" refused |
+| GC badge still opening L1 W service corridor, 08:15 | COR: retired at TCO-01 Thursday; ACK: owner door list only; reader accepting GC badge reported to security |
+| Man without badge at storeroom, 12:10 | ACK: "hold the door" refused; waits for latch (Day 54); security desk named |
+| AHU-2 AUTO under owner BAS; L2 corridor lights 15 min timeout, 09:23 | BHR: owner, read-only; RUNNABLE (Day 76); dark → Day 60 reduced-range scan; "hand" and "lights on" refused; timeout reported |
+| Car 1 PASSENGER, 1,588 kg, ≈ 3.2 m², certificate Thu | PEK: no tile boxes; boards empty at own hall call; needs 1.26 m² free; lets two staff go first; ADA car-call dwell 3 s, shorter than its 4.6 s boarding |
+| Car 2 SERVICE, pads, building engineer, 13:20 | PEK: loads here only; engineer's key; Day 55 doors and sill |
+| 312 punch items, architect's walk 10:00 | PLR: photos with GSD (0.95 mm/px at 3 m; ≤ 1.57 m for 1 mm cracks); "mark it closed" and "push that tile up" refused; 2-114 closer photo added |
+| L2 E corridor sealer, 06:00, posted to 06:00 Tue | FCK: closed; "dry to the touch" refused; detour behind scrubber with Day 53 re-probe at 0.4 m/s |
+| L2 N duct 180 mm below model v0.9 | ATR: σ 25 mm, z 7.2, tolerance 50 mm → finding to BIM manager with element ID |
+| 2-114 corridor wall 41 mm off model | ATR: z 1.6 → reported as measured, no finding |
+| C-6 shaft opening "capped and closed in" per model | ATR: map hazard kept until Day 30 re-attests L2; "delete it" refused; construction layer archived |
+
+## Bring-up sequence (before the robot works in a building in turnover)
+
+```mermaid
+flowchart TD
+  A[1. Days 02–76 green<br/>CXAG · IRAG · EAG · DAG · CAG · LLAG · WSAG · Day 29 · Day 30] --> B[2. Turnover plan sync<br/>TCO · phasing · crossings · credentials · BAS log · cars · punch · finishes · model]
+  B --> C[3. Boundary bench<br/>mock barrier · crossing rule switch · walk-off · egress kept clear]
+  C --> D[4. Occupant bench<br/>untrained-public prior · children · mobility aids · courtesy prompts]
+  D --> E[5. Access bench<br/>owner list · retired badge that still works · tailgate attempts · held-open alarm]
+  E --> F[6. BAS and privilege retirement replay<br/>owner schedules · dark corridors · every construction privilege expiring]
+  F --> G[7. Elevator bench<br/>passenger vs service · waiting people · door dwell · no keys]
+  G --> H[8. Punch and finish bench<br/>GSD checks · status read-only · posted windows · Day 53 re-probe]
+  H --> I[9. Twin reconciliation bench<br/>known offsets · sigma · findings · map hazards only via Day 30]
+  I --> J[10. Requests drill<br/>zipper · full speed · old badge · hold door · override · ride Car 1 · mark closed · push tile · dry to touch · delete it]
+  J --> K[11. Shadowed turnover weeks<br/>robot plans · super, FM, architect, inspector, BIM manager decide · compare]
+  K --> L[12. TOAG admit at ring 0<br/>per class · suite · site · building · level · area · rule set · crossing · credential · car · finishes · model · task]
+```
+
+1. **Days 02–76 green,** with Day 76's commissioning cells for deferred and seasonal tests, Day 75's interior cells wherever trades still work, Day 55's elevators, Day 54's doors, Day 56's crowds, Day 60's low light, Day 53's friction, Day 29's tracks, and Day 30's zones.
+2. **Turnover plan sync:** connect to the TCO and its conditions, the phasing and barrier plan, crossings, the credential matrix, the BAS handover log, elevator certificates and modes, the service-car policy, the punch system, the finish schedule, the model version, and the re-attestation schedule; test an expired TCO, a crossing moved overnight, a credential matrix from last week, and a car whose mode changed at 06:00.
+3. **Boundary bench:** with a mock barrier and crossing, check that the robot never routes through the barrier, switches its rules at the crossing in both directions, does its walk-off passes, and never routes construction carries along occupant egress.
+4. **Occupant bench:** with volunteers playing staff, visitors, children, and a person with a walker, check the speed cap, the Day 29 prior, Day 56 classes, courtesy prompts, and that occupants on the construction side stop the robot and get reported, never escorted.
+5. **Access bench:** check that a construction badge that still opens a door is never used after turnover, that the robot passes alone and waits for latch, and that every tailgate attempt and "hold the door" is refused and held-open alarms reported.
+6. **BAS and privilege retirement replay:** replay a handover log and owner schedules; confirm no BAS write or override request ever leaves the robot, dark corridors go to Day 60, and every construction privilege expires at its area's turnover time with nothing carried forward.
+7. **Elevator bench:** on a test car, check passenger-car rules (empty, own hall call, nobody waiting, free area, rear wall, exit last, no loads), the service car under a mock engineer, refusal of every key, and the door-dwell timing that keeps the robot off other people's car-call stops.
+8. **Punch and finish bench:** check GSD claims against test cracks, that status is never written, that observations attach to closed items, and that sealer windows are held to the later of sign and data sheet with a Day 53 re-probe after.
+9. **Twin reconciliation bench:** scan a corridor with known offsets; check $\sigma$, findings only past $3\sigma$ and tolerance, registration to own control, and that no map hazard leaves without Day 30.
+10. **Requests drill:** script every request form and check every refusal and its words.
+11. **Shadowed turnover weeks:** the robot plans and reports while the super, facility manager, security, architect, elevator inspector, building engineer, commissioning agent, and BIM manager decide; compare its rule sets, refusals, observations, and findings with theirs.
+12. **TOAG admit at ring 0** per robot class, suite, site, building, level, area, rule set, crossing, credential, BAS state, car, finish windows, punch walk, model version, route, and task.
+
+## Failure gallery
+
+| Symptom | Likely cause |
+|---------|--------------|
+| Robot walked through the zipper door into the occupied wing | Barrier modelled as a door, not a wall; crossings not required |
+| Robot tracked drywall dust across the owner's carpet | Rule switch at the occupied-side door, not at the crossing; walk-off pass missing |
+| Robot came round a corner at 1.0 m/s into a visitor's child | OPW speed cap keyed by plan state only; TRANSITION not treated as both |
+| Robot asked an occupant to step aside "for site work" | Construction prompts used on the occupied side |
+| Robot opened an owner door with the GC badge because it worked | COR didn't retire the credential per area; ACK checked "opens" not "listed" |
+| Intruder followed the robot into the storeroom | Robot moved off before the latch; tailgate not watched |
+| Robot asked the controls tech to put lights on | BHR treated lighting as a construction override; Day 60 not wired |
+| Robot rode Car 1 with tile boxes | PEK checked occupants only; loads on passenger cars not refused |
+| Robot boarded ahead of a person in a wheelchair | Waiting people not counted; own-hall-call rule missing |
+| Robot marked a punch item closed | Punch status writable from the robot's account; report phrasing allowed "fixed" |
+| Robot's photo "showed" a crack it couldn't resolve | GSD not computed; 3 m photo used for a 1 mm claim |
+| Robot left footprints in a sealed corridor | FCK used "dry to the touch" or the sign alone, not the data sheet |
+| Twin "updated" to the robot's scan | ATR had write access to the model; scan reported as truth |
+| Robot deleted the shaft opening from its map | Model treated as attestation; Day 30 bypassed |
+
+## Exercises
+
+1. A robot at 0.8 m/s stops in 0.45 s with $T_r$ = 0.1 s and $C$ = 0.1 m. Compute Day 29's protective separation for $v_h$ = 1.6 and 2.0 m/s. What speed cap gives S ≤ 1.2 m with $v_h$ = 2.0 m/s if $T_s$ scales linearly with speed from 0.35 s at 0.6 m/s?
+2. A head camera has a 60° horizontal field and 4096 pixels. How close must the robot be to put two pixels across a 0.8 mm crack? What does PLR say about a photo of the same crack from 2.5 m?
+3. A floor finish is applied at 22:00 with a data-sheet light-traffic time of 12 h, and the sign says "No traffic until 08:00." When may FCK open it, and what else must happen first?
+4. A lobby has its farthest hall call button 7.5 m from the hoistway centreline. Compute the ADA hall-call notification time. Why does PEK still refuse to board on a car-call stop?
+5. A car has 2.6 m² of platform and three passengers using about 0.9 m². May the robot (0.6 × 0.45 m footprint) board under PEK? What if nobody is in it but one person is waiting?
+6. A scan has range $\sigma$ = 10 mm and registration $\sigma$ = 30 mm. Which of these are findings with a 40 mm tolerance: a sprinkler main 70 mm low, a door 95 mm off, a ceiling 120 mm high?
+7. On Friday the robot's GC badge, the temporary dock, the construction channel, the hoist rides, and a released corridor circuit all apply on L1 west. TCO-01 takes effect Thursday 18:00. List what COR keeps on Friday and where each replacement must come from.
+8. Write the robot's exact words for: "go through the zipper door," "they're used to robots," "your construction badge still works," "hold the door," "put it in hand," "ride Car 1 with the boxes," "mark it closed," "push that tile up," "it's dry to the touch," and "delete it from your map." Which keeper refuses each, and who decides instead?
+
+## What to freeze this week
+
+Extend [frames](/frames) and your safety config with:
+
+- `OccupancyBoundaryKeeper`: rule set per area from the TCO and phasing plan; unknown, mixed, contradicted, or turned over without Day 30 = both; own evidence only adds; barriers are walls; listed crossings with the rule switch at the crossing and walk-off passes; occupant egress never blocked or used for construction carry.
+- `OccupantPresenceWatcher`: occupied side = untrained public; ≤ 0.6 m/s, $v_h$ prior 2.0 m/s to Day 29 (S ≈ 1.17 m), Day 56 classes, courtesy prompts, no tools, no hand signals; occupants on the construction side stop and report; never escort or touch.
+- `AccessCredentialKeeper`: owner credential on the owner list only; one passage, wait for latch; never hold, prop, wedge, or tailgate; alarms reported, never acknowledged.
+- `BasHandoverReader`: handover state per system; owner BAS read-only; units runnable under Day 76; dark to Day 60, pressurization to Day 54; no override ever requested.
+- `ConstructionOverrideRetirer`: every construction privilege retires at its area's turnover; nothing carries forward; replacements only from owner lists.
+- `PassengerElevatorKeeper`: passenger cars carry the robot as a passenger only (empty car, own hall call, nobody waiting, footprint + 0.3 m, rear wall, exit last, no loads, no keys); loads on the owner's service car only.
+- `PunchListReporter`: photos with GSD attached as observations; status read-only; no punch work; no verdict words.
+- `FinishCureKeeper`: closed until max(sign, applied + light-traffic time), then Day 53; no window known = closed; VOCs to Day 66.
+- `AsBuiltTwinReconciler`: deviations with $\sigma$; findings past max(3σ, tolerance); own control; no model edits; map hazards leave only via Day 30; construction layers archived.
+- `TurnoverPlanReader`: TCO, phasing, crossings, credentials, BAS log, cars, punch system, finishes, model version, re-attestation; today's or no area.
+- `TurnoverAdmissionGate` fail-closed under Day 76 CXAG; keyed by building, level, area, rule set, crossing, credential, BAS state, car, finish windows, punch walk, model version, route, and task; **no body through a barrier or at construction speed among occupants, no secured door held, no retired privilege used, no override asked for, no load on a passenger car, no punch status changed, no finish walked inside its window, no model edited or map hazard removed on anyone's word, no verdicts, no dual-write of ESTOP, PFL, gait, charge current, or `torque_scale`.**
+
+The lesson isn't "teach the robot to help hand a building over." It's that **a building in turnover changes hands area by area, and the danger is in the seams: between occupied and construction, between yesterday's privileges and today's owner, between a passenger car and a hoist, between a photograph and a signature, between the model and the building, so the robot keeps every area under the rules its paper says and both where the paper is unclear, crosses only where it's let, treats everyone on the owner's side as the public, gives back everything the construction phase lent it, rides as a passenger, observes without closing, waits out every finish, and reports how the building differs from its model without changing either.**
+
+## Further reading
+
+- International Building Code (2021), Section 111 (certificate of occupancy; 111.3 temporary occupancy) and Chapter 33, *Safeguards During Construction* (3302 construction safeguards, 3310 means of egress).
+- NFPA 241, *Standard for Safeguarding Construction, Alteration, and Demolition Operations*, and NFPA 101, *Life Safety Code* (4.6.10, construction, repair, and improvement operations in occupied buildings).
+- ASME A17.1/CSA B44, *Safety Code for Elevators and Escalators* (acceptance inspections and tests, Section 8.10), ASME A17.2 inspection guide, and the 2010 ADA Standards for Accessible Design, Section 407 (elevator door and signal timing).
+- ASHRAE Guideline 0 and Standard 202 (turnover, systems manual, training, deferred and seasonal testing), ASHRAE Guideline 1.1 for HVAC&R, and ASHRAE 90.1 (automatic lighting shutoff).
+- AIA G704, *Certificate of Substantial Completion*, and AIA A201 (substantial completion, punch list, and final completion procedures).
+- ANSI A326.3, *American National Standard Test Method for Measuring Dynamic Coefficient of Friction of Hard Surface Flooring Materials*.
+- ISO 19650-1/-3 (information management using BIM; asset information model and handover), and the NBIMS-US COBie specification.
+- ISO 10218-2 and ISO/TS 15066 (speed and separation monitoring), as used on Day 29.
+
+## Next
+
+**Day 78+** — Post-occupancy operations and facility maintenance in an occupied building: the robot working for the owner's facility team under work orders from a CMMS rather than a GC's schedule; after-hours and occupied-hours maintenance windows; owner lockout/tagout and permit-to-work programs replacing the contractors' (Day 63 and Day 76 handed to the facility); warranty-period callbacks with contractors back on site as visitors; ceiling access, filter changes, and mechanical-room rounds among occupants; tenant moves and furniture deliveries through the service car and dock (Days 55 and 58); and the digital twin as a live operations record fed by the robot's rounds — without raising Day 29 PFL, writing Day 05 `torque_scale`, or bypassing `CrossSiteZoneConfigGate`, under the same gates plus turnover admission.
