@@ -75,6 +75,7 @@ export default {
   'day-74-glazing-curtain-wall-facade': 'Day 74 — Glazing, curtain wall, and façade work under the roof stack',
   'day-75-interior-framing-drywall-overhead-rough-in': 'Day 75 — Interior framing, drywall, and overhead rough-in under the façade stack',
   'day-76-testing-energization-commissioning': 'Day 76 — Testing, energization, and commissioning under the interior stack',
-  'day-77-turnover-punch-lists-partial-occupancy': 'Day 77 — Turnover, punch lists, and partial occupancy under the commissioning stack'
+  'day-77-turnover-punch-lists-partial-occupancy': 'Day 77 — Turnover, punch lists, and partial occupancy under the commissioning stack',
+  'day-78-post-occupancy-operations-facility-maintenance': 'Day 78 — Post-occupancy operations and facility maintenance under the turnover stack'
 
 }

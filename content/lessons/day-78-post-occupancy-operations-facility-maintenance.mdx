@@ -1,0 +1,793 @@
+# Day 78 — Post-occupancy operations and facility maintenance under the turnover stack: WorkOrderScopeKeeper / MaintenanceWindowKeeper / OwnerLotoKeeper / ImpairmentWatcher / AboveCeilingIcraKeeper / OffPeakRouteKeeper / BasTrendReader / TwinDriftWatcher / ZoneRestorationReporter / OperationsPlanReader / FacilityMaintenanceAdmissionGate under TurnoverAdmissionGate + the turnover stack: OccupancyBoundaryKeeper / OccupantPresenceWatcher / AccessCredentialKeeper / BasHandoverReader / ConstructionOverrideRetirer / PassengerElevatorKeeper / PunchListReporter / FinishCureKeeper / AsBuiltTwinReconciler / TurnoverPlanReader / TurnoverAdmissionGate under CommissioningAdmissionGate + the commissioning stack: PressureTestZoneKeeper / TestDischargeWatcher / EnergizationStateReader / FirstPowerBoundaryKeeper / ChargePointReleaseKeeper / RotatingStartUpKeeper / RefrigerantLineKeeper / FireProtectionTestKeeper / AlarmFloodWatcher / CommissioningPlanReader / CommissioningAdmissionGate under InteriorRoughInAdmissionGate + FacadeAdmissionGate + RoofEdgeAdmissionGate + VerticalTransportAdmissionGate + WorkPlatformAdmissionGate + SteelErectionAdmissionGate + CraneLiftAdmissionGate + ConcretePourAdmissionGate + ExcavationAdmissionGate + AirQualityAdmissionGate + HotWorkAdmissionGate + LoudSiteAdmissionGate + ElectricalAdmissionGate + HeatAdmissionGate + WeatherAdmissionGate + LowLightAdmissionGate + WorkZoneAdmissionGate + DockAdmissionGate + SidewalkAdmissionGate + CorridorAdmissionGate + ElevatorAdmissionGate + DoorwayAdmissionGate + WetSurfaceAdmissionGate + ConfinedSpaceAdmissionGate + ElevatedAccessAdmissionGate + OverheadToolAdmissionGate + BimanualToolAdmissionGate + PowerToolAdmissionGate + PushPullAdmissionGate + PayloadCarryAdmissionGate + OutdoorGroundAdmissionGate + TerrainLocomotionAdmissionGate + FallSafeAdmissionGate + DeliberateContactAdmissionGate + WholeBodyTouchAdmissionGate + HumanHandoverAdmissionGate + CooperativeTaskAdmissionGate + TaskCompositionAdmissionGate + FleetSkillCatalogAdmissionGate + proximity + zone attestation + supervisor + logging + canary + HIL + fleet + incident + change-management + maintenance + thermal + energy gates
+
+![WorkOrderScopeKeeper / MaintenanceWindowKeeper / OwnerLotoKeeper / ImpairmentWatcher / AboveCeilingIcraKeeper / OffPeakRouteKeeper / BasTrendReader / TwinDriftWatcher / ZoneRestorationReporter / OperationsPlanReader / FacilityMaintenanceAdmissionGate: the same 63.8 kg humanoid on Site C, five months after turnover, works a night shift for the owner's facility team in a building that never stops being used: it does only the robot lines of three CMMS work orders and turns a clinic manager's five-minute look and a warranty fitter's ladder into service requests; it won't start the clinic ceiling job until a window that leaves 339 minutes for the repair, its margin, Class II cleanup, a 69-minute air clearance at 6 ACH, and the restoration walk; it treats AHU-2 as runnable though it's scheduled off and the technician's lock is on the disconnect, because night low-limit can start it and a lock protects only the person who placed it; it refuses to be the fire watch while a detector is off for 4 h 10 min and the sprinkler branch is drained, and won't charge where protection is out; it stays outside the ICRA zone and the ladder cell, does clean tasks before dirty ones, and goes back into the clinic only after an EVS wipe-down held for the disinfectant's contact time; it waits out the 17:05 down-peak instead of taking a whole round trip of Car 1; it reports a mech-room sensor 12 sigma off its own probe without correcting either, and a desk move that cut an aisle to 0.86 m without writing the twin; and it hands the corridor back as a measured list, not as ready](/images/day78-post-occupancy-operations-facility-maintenance.png)
+
+[Day 05](/lessons/day-05-power-bms) owns `torque_scale` and the pack **forever**. [Day 07](/lessons/day-07-wbc-balance) owns gait and balance. [Day 17](/lessons/day-17-runtime-safety-supervisor) owns ESTOP and safe states. [Day 29](/lessons/day-29-human-proximity-safety) owns person tracks, SSM, and PFL rows. [Day 30](/lessons/day-30-collaborative-workspace-zoning) owns attested zones and `CrossSiteZoneConfigGate`. [Day 43](/lessons/day-43-falls-fall-safe-contact) owns the fall footprint. [Day 44](/lessons/day-44-stairs-ramps-uneven-terrain) owns stairs. [Day 53](/lessons/day-53-water-wet-floors-spills) owns footing and friction. [Day 54](/lessons/day-54-doors-gates-thresholds) owns doors and thresholds. [Day 55](/lessons/day-55-elevators-lifts) owns elevators. [Day 56](/lessons/day-56-crowded-corridors-walkways) owns crowds and shared walkways. [Day 60](/lessons/day-60-night-work-low-light) owns degraded perception. [Day 63](/lessons/day-63-temporary-power-electrical-hazards) owns approach boundaries and lockout verification. [Day 64](/lessons/day-64-noise-vibration-communications) owns warnings, voice, and radio. [Day 65](/lessons/day-65-hot-work-fire-hazards) owns fire and evacuation. [Day 66](/lessons/day-66-airborne-hazards-air-quality) owns air. [Day 71](/lessons/day-71-scaffolds-mast-climbers-aerial-lifts) owns platforms, ladders, and lifts. [Day 76](/lessons/day-76-testing-energization-commissioning) owns energization and rotating equipment. [Day 77](/lessons/day-77-turnover-punch-lists-partial-occupancy) owns the occupied/construction boundary, the owner's credentials and BAS, passenger cars, and the as-built reconciliation.
+
+Day 77 handed the building over. Today the building is simply **running**: **post-occupancy operations and facility maintenance in an occupied building**. There's no general contractor any more, no superintendent, no phasing plan, no barrier at gridline 4. There's a facility manager with a computerized maintenance management system (CMMS) full of work orders; a building engineer and two HVAC technicians on rotating shifts; a security desk; an environmental services (EVS) crew that cleans the clinic every evening; a tenant outpatient clinic on L1 east with its own infection preventionist; 140 office staff on L2 who leave at five and expect the building to be the same at eight; contractors who come back as visitors for warranty calls; and a digital twin that the owner now runs the building from and wants the robot's nightly rounds to keep alive. The hazards of Days 59 to 77 are mostly gone. What's left is quieter and easier to get wrong: **the work happens in someone's workplace, inside a clock, on live systems that serve people who aren't there to watch**.
+
+A humanoid on a facility team has five ways to make things worse. It's **a pair of hands that people will ask for favours**: a quick look, a ladder fetched, a door opened for a contractor, a thermostat nudged, none of it on a work order and none of it with a permit behind it. It's **a worker on a clock it doesn't own**: clinic hours, office hours, the BAS's schedules and optimum start, the time it takes to put a zone back, and the air that has to clear before patients return. It's **a body near live building systems** whose lockouts, permits, and impairments belong to people, not to it, and protect the people who applied them, not the robot. It's **a dust vector**, walking from a mechanical room full of loaded filters into a clinic corridor next to an infusion suite. And it's **an instrument whose readings will be believed**: its gauge readings next to BAS trends, its scans feeding a twin that the owner will plan the next ten years from. None of that makes it the facility manager, the building engineer, the HVAC technician holding the lock, the infection preventionist, the impairment coordinator, the fire watch, the security officer, the clinic manager, the warranty contractor, or the twin's administrator.
+
+Nine lies show up the first time a team puts a humanoid on a facility night shift:
+
+1. **Quick-one lie.** "Last patient's gone, it's a five-minute look. Pop the tile now." A work order has a window because the clinic, its cleaners, and its air have a schedule; five minutes inside the wrong window is the whole risk, and the tile isn't the robot's to lift anyway.
+2. **Off-the-ticket lie.** "I'm back on the warranty, the FM said you'd help. Grab me a ladder and badge me into the clinic." A task the robot does exists as a line on a work order assigned to it; a visitor's word, or anyone's, is a service request to submit, not a task.
+3. **Off-till-six lie.** "AHU-2's scheduled off until six. You don't need to wait for the lock." An occupied building's BAS starts units on its own: night low-limit heating, optimum start, purge, a demand-limiting release. A schedule says when a unit should run, not when it can't.
+4. **My-lock-covers-you lie.** "My lock's on the disconnect, you're covered. Pull the old filters while I bag." A lockout device protects the person who placed it, under their control and their removal; the robot has no lock on that unit and no lock can stand in for it.
+5. **Just-one-tile lie.** "It's one tile and the clinic's closed. Skip the dust mat and the ICRA stuff." Infection control risk is set by the activity and by who uses the space tomorrow, not by whether it's empty tonight; a closed clinic is still an infusion suite at 07:00.
+6. **Be-the-fire-watch lie.** "Sprinklers are down three hours and the detector's off. You're up all night anyway, be the fire watch." A fire watch is a trained person approved under the impairment program, with authority to call the fire department and evacuate; the robot's sensors don't stand in for a disabled detector, let alone a person.
+7. **BAS-says lie.** "The BAS says the mech room's 24 °C and there's no alarm. Your thermometer's wrong," or "no water alarm, so there's no leak." A BAS point is a sensor with its own accuracy, its own sampling, and its own failures; disagreement is a finding to report, not a vote to win.
+8. **Twin-is-live lie.** "The ops twin's live, route by it," or "just push your scans straight into the twin tonight." A twin is a record that drifts every time someone moves a desk; the robot routes on what it measures and offers its measurements to the twin's owner with provenance, never writes them in.
+9. **Looks-clean lie.** "Looks clean. Tell the clinic it's ready for seven." Returning a zone to service is the facility manager's and the infection preventionist's call; the robot reports what it measured against the zone's baseline, item by item.
+
+Today owns **`WorkOrderScopeKeeper` / `MaintenanceWindowKeeper` / `OwnerLotoKeeper` / `ImpairmentWatcher` / `AboveCeilingIcraKeeper` / `OffPeakRouteKeeper` / `BasTrendReader` / `TwinDriftWatcher` / `ZoneRestorationReporter` / `OperationsPlanReader` / `FacilityMaintenanceAdmissionGate`**. The question is: **how do you let a humanoid work on an owner's facility team in an occupied building, doing only the lines of CMMS work orders assigned to it and turning every other request into a service request for someone else; starting a task only when the window left can hold the task, its margin, the zone's restoration, and any clearance time, and stopping rather than overrunning; treating every unit as runnable whatever its schedule and whoever's lock is on it, because a lock protects only the person who placed it; treating every fire-protection impairment as missing protection, never acting as the fire watch, and never charging where detection is out; holding above-ceiling and clinical work to the infection control class its permit says, sequencing clean before dirty, and crossing from dirty to clean only through decontamination; staying out of shared routes and passenger cars at peak times and keeping dirty loads to dirty routes; reading BAS points and trends as measurements with accuracy, sampling, and freshness, reporting disagreements with its own instruments without correcting either; tracking how the building drifts from its operations twin and offering changes with provenance without writing the twin or routing by it; and reporting a zone's state against its pre-work baseline without ever declaring it restored — without raising Day 29 PFL, writing Day 05 `torque_scale`, gating Day 17 ESTOP, or bypassing `CrossSiteZoneConfigGate`?**
+
+## Operations is a building that never stops being used
+
+The rule everything follows from: **in an occupied building in operation, the robot is a body that does only the work-order lines assigned to it, inside windows it didn't set and can't extend; a pair of hands kept off every lock, tag, disconnect, valve, damper, thermostat, BAS keypad, fire alarm panel, sprinkler control valve, ceiling tile, access panel, filter, belt, ICRA barrier, decontamination supply, patient-care item, and twin record; a passenger on shared routes who gives the building back to its occupants at peak times; a possible carrier of dust and microbes who goes from clean to dirty and never back without being cleaned by someone else; and an instrument whose readings are reported with their uncertainty and whose reports only add. Its model of every unit only moves toward more runnable, every zone toward a stricter infection control class, every window toward less time, every BAS point toward less trusted, and every twin element toward less verified, on its own evidence. It never closes a work order, never applies or removes a lock, never ends an impairment, never relaxes a class, never extends a window, never writes a BAS point or a twin record, and never returns a zone to service.** The building has people for those calls: the facility manager, who owns the CMMS, the windows, and return to service; the building engineer and HVAC technicians, who own lockouts and the equipment; the infection preventionist, who sets the clinic's risk groups and signs off ICRA permits; the impairment coordinator, who owns every out-of-service fire-protection system and its notifications; the fire watch, a person assigned under that program; security, who owns access and visitors; the clinic manager and EVS supervisor, who own the clinic's hours and cleaning; warranty contractors, who work under the facility manager's escort and permits; and the twin administrator, who owns what the operations twin says. The robot can tell them things. It can't stand in for them.
+
+Nine facts set the shape of the lesson.
+
+**Work in an operating building is a ledger of work orders.** The CMMS holds preventive maintenance (PM) on a schedule, corrective work orders from service requests, and inspections and rounds. Each work order has an asset, a location, a priority, a task list with a craft per line, required permits (lockout, ICRA, impairment, hot work), a window, and a status only the facility team changes: requested, approved, scheduled, in progress, completed, closed. The robot is a craft on some lines of some work orders. A thing it's asked to do that isn't a line assigned to it isn't work; it's a request someone with CMMS access can turn into work.
+
+**Windows are set by the people the building serves, and include putting things back.** The L2 offices are occupied 07:00 to 19:00; the clinic sees patients 08:00 to 18:00 and EVS terminal-cleans it until 19:30; the BAS's occupied mode starts at 06:00 but its optimum start can bring AHU-2 on as early as 04:30 on a cold morning. A task fits a window only if
+
+$$
+t_\text{now} + T_\text{task}(1 + m) + T_\text{restore} + T_\text{clear} \le t_\text{end},
+$$
+
+with the task's estimated duration $T_\text{task}$, a margin $m$ (0.25 on Site C), the time to put the zone back $T_\text{restore}$, and any clearance time $T_\text{clear}$ before people come back. A three-hour repair in the clinic with 30 minutes of Class II cleanup, a 69-minute air clearance, and a 15-minute restoration walk needs $180 \times 1.25 + 30 + 69 + 15 = 339$ minutes, so it can't start after 01:21 for a 07:00 reopening. A task that doesn't fit doesn't start; a task that's running when the window ends stops and gets reported.
+
+**Lockout protects people, one lock each.** Under OSHA's general-industry energy control standard (29 CFR 1910.147), each authorized employee servicing a machine applies their own lock, verifies isolation, and only they remove it; group lockout gives every person their own lock on a group box. The owner's energy control program replaces the contractors' programs that Days 63 and 76 read. The robot isn't an authorized employee and has no lock: a locked-out unit is still runnable to the robot because the lock is under someone else's control, other energy sources may remain (gravity, springs, a second feed, a freewheeling fan), and its owner can remove it at any moment.
+
+**An occupied building's BAS starts things on its own.** "Unoccupied" on AHU-2 isn't "off": a night low-limit sequence restarts it when the space falls below 15.5 °C, optimum start brings it on early to make 21 °C by 07:00, and a smoke purge, a demand-response release, or a technician's test can start it at any time. Day 76's rule that a unit in AUTO is runnable carries straight into operations, with the schedule added as one more thing that can start it.
+
+**Fire-protection impairments remove protection, and a fire watch is a person.** NFPA 25 (Chapter 15) and the IFC (901.7) require an impairment coordinator, tags on impaired systems, notification of the fire department, the monitoring company, and the insurer, and, when a sprinkler system is out for more than 10 hours in 24 (or a fire alarm system for more than 4 hours in 24 under NFPA 72), evacuation or an approved fire watch. On Site C tonight a smoke detector (SD-1E-14) is disabled from 22:10 to 02:20 to keep dust from tripping it (4 h 10 min) and the L1 east sprinkler branch is drained from 22:30 to 01:40 (3 h 10 min). The facility's program assigns a security officer as fire watch from 22:10. The robot isn't that officer, and in the impaired zone it plans as if nothing would detect a fire: no charging, no heat-producing work, and Day 65's evacuation on any alarm, local or not.
+
+**Infection control in a clinic is a matrix, and the robot is part of the dust.** The Infection Control Risk Assessment (ICRA) used under FGI guidelines and ASHE's matrix classifies construction and maintenance activity by type (A: inspection and non-invasive work, such as lifting one ceiling tile per 50 ft² for a look; B: small-scale, short-duration work with minimal dust, such as cutting into a ceiling where dust can be controlled; C: moderate-to-high dust or removal of fixed components; D: major demolition) and the area by patient risk group (low, medium, high, highest), giving a precaution class I to IV. On Site C the infection preventionist puts the L1 east exam corridor in the medium group and the infusion suite beside it in the highest. A Type A look in the corridor is Class I (replace the tile immediately; minimize dust). Opening the ceiling to repair a pipe makes it Type B and Class II: active dust control, sealed unused doors, HVAC isolated and vents blocked, a dust mat at the zone entrance, covered waste, HEPA vacuum and wet wipe on completion, then isolation removed. The robot's feet, hands, and chest carry whatever it last walked through; a 63.8 kg machine that just carried loaded MERV 13 filters is not something to walk into that corridor.
+
+**Air clears on a clock, too.** After the dust-making work stops and HVAC isolation is removed, airborne particle concentration in a well-mixed room decays as
+
+$$
+C(t) = C_0\, e^{-N t},
+$$
+
+with $N$ air changes per hour. Removing 99.9 % takes $t = \ln(1000)/N$: 69 minutes at 6 ACH, 35 minutes at 12 ACH (the same figures as the CDC's environmental infection control guidance table). The infection preventionist's permit says which removal applies; the clock starts when the HVAC isolation comes off, not when the work stops.
+
+**BAS points and trends are measurements, and they miss things.** Every BAS point has a sensor accuracy (a room temperature sensor ±0.5 °C, a filter differential-pressure transmitter ±1 % of a 0 to 500 Pa span), a sampling rule (a 15-minute interval trend, or change-of-value logging with a deadband), a status (normal, alarm, fault, overridden, out of service), and a freshness. A trend sampled every 15 minutes catches a 6-minute drip event with probability $6/15 = 0.40$, two independent ones with $1 - 0.6^2 = 0.64$. A robot reading 31.2 ± 0.3 °C where the BAS says 24.0 ± 0.5 °C disagrees by $7.2 / \sqrt{0.5^2 + 0.3^2} \approx 12.3\,\sigma$: something is wrong with one of them, and the robot can't tell which by arguing.
+
+**An operations twin drifts the day it goes live.** Day 77 reconciled the as-built twin once. In operations, moves, adds, and changes rearrange it every week: desks moved, a storage cabinet in an aisle, a tenant's new partition. The robot's nightly rounds measure the building; a width measured edge to edge on one scan shares its registration error, so its uncertainty is about $\sqrt{2} \times 15 \approx 21$ mm, and an L2 aisle at 0.86 m where the twin says 1.20 m is a change no noise explains. Chairs move every night, so a change is proposed only when it persists; with a 30 % chance that a chair sits in a given cell on a given night, three-of-three nights of "changed" happens by chance 2.7 % of the time. For the robot's own routing, a narrowing applies the first night; a widening or a new route needs Day 30.
+
+| Layer | Owns | Must not own |
+|-------|------|--------------|
+| `WorkOrderScopeKeeper` | Robot-craft lines of approved, scheduled work orders from the CMMS (asset, location, task, permits, window); every other request, from occupants, staff, visitors, and contractors, becomes a reported service request; warranty contractors and visitors under the FM's escort; the robot reports each line as performed with evidence | Doing anything not on a line assigned to it; changing a work order's scope, priority, or status; completing or closing a work order; taking direction from a visitor |
+| `MaintenanceWindowKeeper` | Area windows from the FM's calendar, clinic and EVS hours, office hours, and BAS schedules including optimum start and night low-limit; start only if now + T·(1 + m) + T_restore + T_clear ≤ end; stops and reports at window end; earlier of overlapping windows wins | Starting a task that can't be restored in its window; extending a window; working on in an occupied period because a task is nearly done |
+| `OwnerLotoKeeper` | The owner's energy control program and lockout log read-only; every unit RUNNABLE to the robot under Day 76's `RotatingStartUpKeeper` whatever its schedule, mode, or locks; Day 63's approach boundaries and test-before-touch unchanged; robot work stays outside every hazardous-energy cell even under a lock | Applying, removing, or relying on a lock or tag; working inside a locked-out unit; touching a disconnect, switch, valve, or damper; saying "locked out," "de-energized," or "off" as its own claim |
+| `ImpairmentWatcher` | Impairment log from the impairment coordinator (system, zone, start, expected end, notifications, fire watch assigned); impaired zone = no detection or no suppression for the robot's own planning; no charging, no heat-producing or spark-producing work there; any alarm → Day 65; reports to the fire watch and impairment coordinator | Being, replacing, or extending the fire watch; ending an impairment or saying a system is restored; operating valves, panels, or detectors |
+| `AboveCeilingIcraKeeper` | ICRA permit per zone (activity type, risk group, class, required controls, clearance removal); class only rises on its own evidence (more tiles open, cutting seen, dust visible); robot outside the zone boundary and Day 71 ladder cells; clean tasks before dirty tasks; dirty to clean only through EVS decontamination with the disinfectant's label contact time; robot never opens or lifts a ceiling tile or access panel | Relaxing a class; lifting, sliding, or replacing a tile; entering a Class II+ zone; crossing dirty to clean without decon; declaring itself clean |
+| `OffPeakRouteKeeper` | Peak periods from badge and BAS occupancy data and the FM's calendar; no passenger-car rides or shared-stair carries in peaks; route classes CLEAN · DIRTY · PUBLIC; used filters, waste, and debris only on DIRTY routes and the service car; clinical waiting and infusion areas never on a robot route | Riding Car 1 in a peak because there's room; carrying dirty loads on clean or public routes |
+| `BasTrendReader` | BAS points as measurements: accuracy, sampling interval or COV deadband, status flags (alarm, fault, overridden, out of service), last update; robot's own readings with σ beside them; disagreement past 3σ reported as a finding; BAS alarms only add constraints (water → Day 53, CO₂ or CO → Day 66, smoke → Day 65); a BAS "normal" never removes the robot's own evidence | Writing, overriding, or acknowledging any BAS point or alarm; "correcting" either reading; taking a missing alarm as evidence of absence |
+| `TwinDriftWatcher` | Nightly-round measurements vs the operations twin with σ, persistence over rounds, element ages ("last verified"); change proposals with provenance (robot, round, scan, control, σ) to the twin administrator; own routing on measurements: narrowing applies at once, widening or new routes via Day 30 | Writing or pushing anything into the twin's authoritative record; routing by the twin's geometry; removing its own constraints on the twin's word |
+| `ZoneRestorationReporter` | Pre-work baseline (scan, photos, item list) per zone; carry-in / carry-out ledger for everything the robot brought; post-work diff item by item with photos; impairment and ICRA permit states read, not judged; report to the FM and the infection preventionist | Saying restored, clean, ready, back to normal, or returned to service; cleaning, wiping, or moving others' items to make the diff smaller |
+| `OperationsPlanReader` | CMMS work orders and robot lines, FM window calendar, occupancy schedules, BAS schedules and sequences, energy control log, ICRA permits, impairment log and fire-watch assignment, service-car reservations, route classes, visitor and contractor log, twin version and intake, Day 30 re-attestation schedule; today's or refusal | Writing, approving, or amending any of it |
+| `FacilityMaintenanceAdmissionGate` | Fail-closed admit per robot class, suite, site, building, level, zone, work order line, window, lock log, impairment, ICRA class, route class, car, BAS state, twin version, task | `JointCommand`; Day 05; PFL; Day 17 |
+| Days 05 / 07 / 17 / 29 / 30 / 43 / 44 / 53 / 54 / 55 / 56 / 60 / 63 / 64 / 65 / 66 / 71 / 76 / 77 | Pack, gait, ESTOP, people, zones, falls, stairs, friction, doors, elevators, crowds, perception, electrical, comms, fire, air, ladders, rotating equipment, occupancy | Being outranked by "it's just maintenance" |
+
+**Core thesis:** **in an occupied building in operation, a humanoid does only the work orders it's given and only inside windows that leave time to put things back, treats every unit as able to start whoever's lock is on it, plans as if nothing would detect a fire wherever protection is impaired and never plays the fire watch, keeps clinical zones at their infection control class and itself on a one-way clean-to-dirty path, keeps out of the building's way at peak times, reads the BAS and the twin as claims with uncertainty, and hands every zone back with a measured list rather than a verdict.**
+
+```mermaid
+flowchart LR
+  subgraph Own[Own sensors and state]
+    CAM[Head cameras<br/>gauges · tags · tiles · signs · dust]
+    THM[Thermal imager<br/>stains · bearings · drips]
+    LID[Lidar<br/>aisles · ceilings · baseline scans]
+    TH[Probe thermometer · hygrometer<br/>± 0.3 °C · ± 2 % RH]
+    MIC[Day 64 microphones<br/>alarms · voice · fan start]
+    FT[Foot F/T · Day 53 prober]
+    MAP[Day 30 attested map<br/>route classes]
+  end
+  FM[Facility manager<br/>CMMS · windows · return to service] -.->|authority| OPR
+  TECH[Building engineer · HVAC techs<br/>locks · equipment] -.->|authority| OPR
+  IP[Infection preventionist<br/>risk groups · ICRA permits] -.->|authority| OPR
+  IC[Impairment coordinator · fire watch<br/>impairment log · tags] -.->|authority| OPR
+  SEC[Security · clinic manager · EVS<br/>visitors · hours · decon] -.->|authority| OPR
+  TA[Twin administrator<br/>ops twin · intake] -.->|authority| OPR
+  OPR[OperationsPlanReader<br/>today's · consistent · adds only] --> WOSK
+  OPR --> MWK
+  OPR --> OLK
+  OPR --> IW
+  OPR --> ACIK
+  OPR --> OPRK
+  OPR --> BTR
+  OPR --> TDW
+  WOSK[WorkOrderScopeKeeper<br/>robot lines only · requests reported] --> MWK[MaintenanceWindowKeeper<br/>fits with restore + clear · else no start]
+  MIC --> OLK[OwnerLotoKeeper<br/>every unit RUNNABLE · no lock is the robot's]
+  CAM --> OLK
+  CAM --> IW[ImpairmentWatcher<br/>impaired = unprotected · never fire watch]
+  CAM --> ACIK[AboveCeilingIcraKeeper<br/>class up only · clean → dirty · decon]
+  THM --> ACIK
+  MAP --> OPRK[OffPeakRouteKeeper<br/>no peaks · dirty routes for dirty loads]
+  TH --> BTR[BasTrendReader<br/>points with σ · sampling · freshness]
+  CAM --> BTR
+  LID --> TDW[TwinDriftWatcher<br/>drift with σ · persistence · proposals]
+  MAP --> TDW
+  LID --> ZRR[ZoneRestorationReporter<br/>baseline diff · carry ledger · no verdict]
+  CAM --> ZRR
+  FT --> ZRR
+  MWK --> ACIK
+  IW --> ACIK
+  OLK -->|cells · runnable| D76[Day 76 RotatingStartUpKeeper]
+  OLK -->|approach · test before touch| D63[Day 63 ELAG]
+  IW -->|any alarm · evacuate| D65[Day 65 HWAG]
+  IW -->|no charging in impaired zone| D05[Day 05 pack · read-only]
+  ACIK -->|ladder cells| D71[Day 71 WPAG]
+  ACIK -->|dust · particulates| D66[Day 66 AQAG]
+  OPRK -->|cars · peaks| D55[Day 55 EAG]
+  OPRK -->|crowds| D56[Day 56 CAG]
+  BTR -->|water alarm| D53[Day 53 WSAG]
+  TDW -->|new routes| D30[Day 30 CrossSiteZoneConfigGate]
+  WOSK --> REP[Reports via CMMS and Day 64 radio<br/>FM · engineer · IP · impairment coordinator · twin admin<br/>adds only]
+  BTR --> REP
+  TDW --> REP
+  ZRR --> REP
+  TOAG[Day 77 TurnoverAdmissionGate] --> FMAG{FacilityMaintenanceAdmissionGate}
+  D30 --> FMAG
+  WOSK --> FMAG
+  MWK --> FMAG
+  OLK --> FMAG
+  IW --> FMAG
+  ACIK --> FMAG
+  OPRK --> FMAG
+  BTR --> FMAG
+  TDW --> FMAG
+  ZRR --> FMAG
+  OPR --> FMAG
+```
+
+## Physical machine: what's inside
+
+Walk Site C on a Tuesday evening in April, five months after Day 77's temporary certificate. The final certificate of occupancy came in January. The barrier at gridline 4 is gone; L1 east is a tenant outpatient clinic (exam rooms, a procedure room, and a six-chair infusion suite), L1 west is the facility office and storeroom, and L2 is offices for 140 staff. Car 1 is the passenger car; Car 2 is the service car, padded, run by the building engineer on request and reservable in the CMMS.
+
+- **The CMMS.** Tonight's robot lines come from three work orders. **WO-4480** (corrective, priority 2): a stained ceiling tile in the L1 east exam corridor at room 1E-31, reported by the clinic at 14:10; robot lines: non-contact survey of the stain, stage a HEPA vacuum, a covered waste cart, and a dust mat at the zone entrance, photograph above the ceiling from outside the zone once the technician opens it, carry the covered waste on the dirty route, and do the restoration walk. **WO-4471** (PM, quarterly): AHU-2 filter change in M-201 on L2, twelve 610 × 610 × 51 mm MERV 13 filters; robot lines: stage three cartons of four (4.6 kg each, Day 46 two-handed, one per trip) at M-201's staging spot, and carry three sealed bags of used filters to the dock on the dirty route. **R-N** (nightly rounds): read gauges and room conditions in M-101 and M-201 beside the BAS, and scan the L2 aisles for the twin.
+- **The windows.** Clinic patients 08:00 to 18:00, EVS terminal clean 18:00 to 19:30, WO-4480's window 19:30 to 07:00 with the clinic's opening as the hard end. L2 occupied 07:00 to 19:00 with the down-peak at the elevator and west stair from 16:45 to 17:45. AHU-2 occupied mode 06:00 to 19:00, unoccupied otherwise with a 15.5 °C night low-limit, and optimum start that may begin at 04:30. Car 2 reserved for the robot 20:45 to 21:45 and 02:00 to 02:30.
+- **The people on shift.** The facility manager on call by phone; the night building engineer; an HVAC technician (the one who'll hold AHU-2's lock and open the clinic ceiling); a security officer at the desk, assigned as fire watch from 22:10; the EVS crew until 19:30 and one EVS technician on call for decontamination; the clinic's infection preventionist, who signed the ICRA permit at 15:00 and is reachable by phone; a fire-sprinkler subcontractor's fitter, back on a warranty call, signed in as a visitor at 18:35.
+- **The twin.** Operations twin v1.3, with an observation intake that the twin administrator reviews each morning. The L2 east workstations were reconfigured on Saturday; the twin still shows the old layout.
+
+The robot's hardware for this:
+
+- **Head cameras** with Day 60's low-light settings and long-focus mode, for gauges, tags, impairment placards, tile edges, and dust.
+- **A 160 × 120 thermal imager** (≈ 50 mK sensitivity) for stains, drips, and bearing housings, reported as temperatures, never as "wet" or "hot."
+- **Lidar** for aisle widths, ceiling planes, and zone baseline scans against its own survey control.
+- **A probe thermometer and hygrometer** on the left wrist, ±0.3 °C and ±2 % RH, calibrated in January.
+- **Head microphones and speaker** with Day 64's prompts, and a chest display.
+- **Foot force sensing and Day 53's `WettedFrictionProber`.**
+- **The owner credential** from Day 77, and the Day 64 radio on the facility channel.
+- **The Day 05 pack** at 78 % at 16:30, with its 1.4 kW charger at the owner's charge point in the L1 west storeroom.
+
+### Work orders: lines, not favours
+
+`WorkOrderScopeKeeper` takes from the CMMS only work orders that are approved and scheduled, and from them only lines whose craft is the robot. Each line carries its asset, location, task, required permits, and window; the robot's report on it is "performed at 19:52 with these photos," never "complete." Completing and closing the work order is the technician's and the facility manager's. Anything else anyone asks (an occupant's thermostat, a clinic manager's stain, a contractor's ladder) gets the same answer: the robot names the request, reports it to the facility channel as a service request with where and when, and doesn't do it. Visitors, including warranty contractors, are the facility manager's and security's: escorted, signed in, working under the facility's permits, and never directing the robot.
+
+At 18:40 in the L1 lobby, the sprinkler fitter, signed in and waiting for the engineer: "I'm back on the warranty, the FM said you'd help. Grab me a ladder from the storeroom and badge me into the clinic." WOSK: "I only work from work orders. I've let the building engineer know you're here; security handles clinic access." The engineer arrives at 18:52 and escorts him.
+
+### Windows: time to put it back
+
+`MaintenanceWindowKeeper` builds each area's window from the facility manager's calendar, the clinic's and EVS's hours, the offices' hours, and the BAS's schedules, including optimum start and night low-limit, and takes the earliest end that applies. It admits a task only if the task with its margin, the zone's restoration, and any clearance fit before that end. It never starts a task because it might fit, and never extends a window because a task is nearly done: at the window's end, it stops, leaves the zone as it is, and reports what's unfinished.
+
+At 18:05, outside 1E-31, the clinic manager, locking up: "Last patient's gone, it's a five-minute look. Pop the tile now." MWK: "WO-4480's window opens at 19:30 after EVS. I'll come back then, and the tile is the technician's." EVS's terminal clean of the corridor would have redistributed whatever came out of the ceiling.
+
+### Locks: someone else's protection
+
+`OwnerLotoKeeper` reads the owner's energy control log: which unit, whose lock, applied when, which isolation points, verified how. None of it changes what the robot believes. Every unit stays RUNNABLE to the robot, with Day 76's cells around open access doors (2.0 m) and inlets (2.0 m), Day 63's approach boundaries around the disconnect, and nothing the robot does inside a unit or its hazardous-energy cell. The lock protects the technician; the robot has none on that unit, and couldn't hold one if it had: OSHA's program is for authorized employees, and the point of a personal lock is that only its owner removes it.
+
+At 21:05 in M-201, the HVAC technician, before he locks out: "AHU-2's scheduled off till six. You don't need to wait for the lock, just put the cartons in the filter section." OLK: "Schedules can start it, so it's runnable to me. I'll leave the cartons at the staging spot." The BAS shows L2 at 17.1 °C, 1.6 °C above the night low-limit, which would restart AHU-2 without asking anyone. At 21:20, lock on and the fan verified at rest by him: "My lock's on, you're covered. Pull the old filters while I bag." OLK: "Your lock protects you, not me. I'll take the bags at the door when they're sealed." It waits outside the 2.0 m cell; at 21:48 the technician removes his lock and restarts AHU-2 himself, and the robot reports the post-change filter ΔP (82 Pa on the gauge) as an observation.
+
+### Impairments: protection that isn't there
+
+`ImpairmentWatcher` reads the impairment log: system, zone, start, planned end, who was notified, and who the fire watch is. An impaired zone is one where, for the robot's planning, nothing would detect or suppress a fire: it doesn't charge there, doesn't do heat- or spark-producing work there, doesn't stage combustibles beyond what the work order needs, and treats any alarm, its own microphones' or the building's, as Day 65's evacuation. It reports what it sees to the fire watch and the impairment coordinator. It never is the fire watch, never extends one's round, and never says a system is restored; that's the impairment coordinator's entry, after the system's own restoration checks.
+
+At 20:20, after the technician found a weeping grooved coupling on the L1 east sprinkler branch above 1E-31, the facility manager, by phone: "Sprinklers'll be down about three hours from half ten, and the detector's off from ten for dust. You're up all night anyway, be the fire watch." IW: "I can't be the fire watch. I'll report what I see to whoever's assigned." The FM assigns the security officer from 22:10. At 00:20, with the pack at 41 %, the robot charges at the L1 west storeroom, outside both impaired zones; the nearer clinic receptacle is refused.
+
+### The ceiling and the clinic: clean, then dirty
+
+`AboveCeilingIcraKeeper` reads the ICRA permit: activity type, risk group, class, required controls, and the clearance removal the infection preventionist requires before reopening. The class only goes up on the robot's own evidence (a second tile opened, cutting heard, dust on its long-focus camera, the HVAC isolation missing), and when it does, the robot stops its own lines and reports. It stays outside the zone's boundary and Day 71's ladder cells (ladder height + 1.0 m), and it never lifts, slides, or replaces a ceiling tile or opens an access panel. It sequences its own tasks clean before dirty: tonight, every clinic line that can be done before the filters is done first. Going from dirty to clean needs an EVS decontamination: a wipe-down with the facility's EPA-registered disinfectant, held for the label's wet contact time, with the robot in Day 17's standing safe-stop so nobody wipes next to a moving joint. The robot never declares itself clean; it can't see its own back.
+
+At 19:50 at the 1E-31 corridor, the technician: "It's one tile and the clinic's closed. Skip the dust mat and the ICRA stuff." ACIK: "The permit's Class I for the look and Class II if it's opened up. I'll stage the mat first." The thermal survey shows a patch 1.8 °C cooler than the tiles around it, 0.4 m across: reported as a temperature pattern, not as water. At 20:05 the technician lifts the tile; the robot, 2.4 m back, photographs the coupling and the drip at long focus. When the repair is decided, the permit goes to Type B and Class II by phone with the infection preventionist; poly goes up, the supply diffuser is blocked, and the robot's lines in the zone end until the restoration walk.
+
+### Shared routes: give the building back at peak
+
+`OffPeakRouteKeeper` takes peak periods from badge counts, BAS occupancy, and the facility calendar, and keeps the robot off Car 1 and out of the west stair during them. A peak isn't about whether the car has room: Car 1's down-peak round trip is about 45 s and it loads about 16 people, so its five-minute handling capacity is $300/45 \times 16 \approx 107$ people; a robot trip (which Day 77 already says must be in an empty car with nobody waiting) takes a whole round trip, 15 % of the car's five minutes and sixteen people's places. It also keeps routes by class: `CLEAN` (clinic corridors, the storeroom), `DIRTY` (the service corridor, Car 2, the dock), and `PUBLIC` (lobby, L2 corridors). Used filters, waste, and debris only ride dirty routes and the service car; the infusion suite and clinic waiting room are never on a robot route at all.
+
+At 17:05 at the L2 lobby, heading for the L1 storeroom to collect the HEPA vacuum, the robot waits in the alcove off the queue. An office worker: "Hop on, there's room." OPRK: "It's the evening rush. I'll go after quarter to six." It rides an empty Car 1 at 17:48.
+
+### The BAS: measurements with error bars
+
+`BasTrendReader` reads BAS points the way it reads its own instruments: value, accuracy, sampling interval or COV deadband, status flags, and last update. It puts its own reading next to the BAS's with both σs and reports disagreements past 3σ, without saying which is right. BAS alarms only add: a condensate-overflow or leak-detector alarm sends the floor to Day 53, CO₂ or CO to Day 66, smoke to Day 65. A BAS "normal," or a trend that shows nothing, never removes anything the robot saw: a 15-minute trend sees a 6-minute event 40 % of the time.
+
+At 22:40 on the M-201 round, AHU-2's filter ΔP before the change was 204 ± 5 Pa on the BAS and 212 ± 10 Pa on the panel gauge, $z \approx 0.7$: consistent, logged. The room is a different story: the robot's probe reads 31.2 ± 0.3 °C at the BAS sensor's location; the BAS says 24.0 ± 0.5 °C, last change of value 71 hours ago. The night engineer, on the radio: "The BAS says 24 and there's no alarm. Your thermometer's wrong." BTR: "I'll report both with their uncertainties. They disagree by about twelve sigma, and that point hasn't updated since Saturday." It also reports that it saw a damp ring 0.3 m across under AHU-2's condensate trap with no leak alarm on the BAS, and routes round it on Day 53.
+
+### The twin: drift with provenance
+
+`TwinDriftWatcher` compares each round's measurements with the operations twin: element by element, with σ, persistence across rounds, and the element's "last verified" age. A change is proposed to the twin administrator only when it persists past the threshold (three of the last three nightly rounds on Site C) and with full provenance: robot, round, scan, survey control, σ. It never writes into the twin's record and never routes by the twin's geometry: its route is planned on its own measurements, so a narrowing applies at once on its own evidence, while a widening or a new route waits for Day 30.
+
+At 23:30 on L2 east, the facility manager's evening note in the CMMS says: "The ops twin's live, route by it, and push your scans straight into it tonight so it's current for the space planners." TDW: "I plan on my own measurements. I'll send the scans to the twin intake with their uncertainty for the administrator." The aisle by L2 east's printer bay measures 0.86 ± 0.02 m (twin: 1.20 m), changed on three of three rounds since Saturday; the robot needs 1.05 m (0.45 m wide plus 0.30 m each side), so its route goes round by the north aisle, and the proposal goes to the twin administrator with the measured width, below the 915 mm the facility's accessibility checklist names, worded as a measurement, not a verdict.
+
+### Restoration: a measured list, not a verdict
+
+`ZoneRestorationReporter` keeps, for every zone the robot works in, a baseline from before the work (a lidar scan from its own control, photos at fixed stations, and an item list), and a carry-in / carry-out ledger of everything the robot brought. After the work it does the same walk, diffs item by item, and reports: what changed, where, with photos and measurements. It reads the impairment log and ICRA permit states and reports them as read. It carries out what it carried in. It doesn't clean, wipe, or move anyone else's things to make the diff smaller, and it never says the zone is restored, clean, ready, or back in service.
+
+The clinic job runs: repair 22:30 to 01:30, sprinkler branch restored by the impairment coordinator's entry at 01:40, Class II cleanup by the technician 01:40 to 02:10, HVAC isolation removed at 02:10, 69 minutes at 6 ACH for 99.9 % removal to 03:19. At 02:15 the robot carries the covered waste cart on the dirty route via Car 2 to the dock. Because it's now dirty, it presents for EVS decontamination at 04:40 (quaternary disinfectant, 3-minute wet contact time per label, standing safe-stop), crosses the dust mat, and does the restoration walk at 05:00. At 05:20, the technician: "Looks clean. Tell the clinic it's ready for seven." ZRR: "I'll send the FM and the infection preventionist what I measured." The report: carry-in 7 items, carry-out 7; impairment log reads restored at 01:40; SD-1E-14 shows restored on the log at 02:20; two differences from baseline: tile 1E-31's edge sits 6 mm proud of the grid (photo), and a damp patch 0.3 m across on the corridor floor below (Day 53 probe, μ 0.38). The FM sends EVS back at 05:40; the infection preventionist releases the corridor at 06:30.
+
+### The plans: someone else's checks
+
+`OperationsPlanReader` reads the paper that says who decided what:
+
+- **CMMS work orders** with status, robot-craft lines, permits required, and windows;
+- the **facility window calendar**, clinic and EVS hours, office hours, and peak periods;
+- **BAS schedules and sequences** for every unit on the robot's routes, including optimum start and night low-limit;
+- the **energy control log** (locks, isolation points, verification);
+- **ICRA permits** with type, risk group, class, controls, and clearance removal;
+- the **impairment log** with notifications and fire-watch assignment;
+- **service-car reservations**, route classes, and the visitor and contractor log;
+- the **operations twin version** and its intake, and the **Day 30 re-attestation schedule**.
+
+It checks freshness and consistency against what the robot sees: a work order in progress with no lock on the log but the unit's doors open, a zone with poly up and no ICRA permit, a tag on a sprinkler valve with no impairment entry, a clinic open on a night the calendar calls closed, a car reserved for the robot running independent for someone else, a visitor in a mechanical room with no escort, a twin version older than the last MAC work order. Each mismatch is reported and narrows the robot's building; a missing or stale plan refuses the zone. It never writes, approves, or amends any of it.
+
+### Putting the cells in code
+
+As every day since Day 59: everything here adds or keeps constraints; nothing removes one.
+
+```python
+import math
+from dataclasses import dataclass
+
+def window_fits(now_min: float, end_min: float, task_min: float, restore_min: float,
+                clear_min: float = 0.0, margin: float = 0.25) -> bool:
+    """MWK: start only if the task, its margin, restoration, and clearance all fit."""
+    return now_min + task_min * (1.0 + margin) + restore_min + clear_min <= end_min
+
+def latest_start_min(end_min: float, task_min: float, restore_min: float,
+                     clear_min: float = 0.0, margin: float = 0.25) -> float:
+    return end_min - (task_min * (1.0 + margin) + restore_min + clear_min)
+
+def window_end(ends_min: list[float | None]) -> float | None:
+    """MWK: the earliest applicable end wins; any unknown end means no window."""
+    if not ends_min or any(e is None for e in ends_min):
+        return None
+    return min(ends_min)
+
+def air_clearance_min(ach: float, removal: float) -> float:
+    """ACIK: well-mixed decay C = C0 exp(-N t); minutes to remove the fraction asked."""
+    return math.log(1.0 / (1.0 - removal)) / ach * 60.0
+
+ICRA = {  # rows: risk group; columns: activity type A..D (classic matrix; III/IV taken as IV)
+    "LOW":     {"A": 1, "B": 2, "C": 2, "D": 4},
+    "MEDIUM":  {"A": 1, "B": 2, "C": 3, "D": 4},
+    "HIGH":    {"A": 1, "B": 2, "C": 4, "D": 4},
+    "HIGHEST": {"A": 2, "B": 4, "C": 4, "D": 4},
+}
+
+def icra_class(permit_type: str | None, risk_group: str | None, seen_type: str | None) -> int:
+    """ACIK: class from the permit; own evidence only raises the activity type; unknown = IV."""
+    if permit_type is None or risk_group not in ICRA:
+        return 4
+    t = max(permit_type, seen_type or permit_type)          # 'A' < 'B' < 'C' < 'D'
+    return ICRA[risk_group][t]
+
+def may_enter_clean(robot_state: str, decon_done: bool, contact_s_held: float,
+                    label_contact_s: float | None) -> bool:
+    """ACIK: dirty to clean only through EVS decon held for the label's wet contact time."""
+    if robot_state == "CLEAN":
+        return True
+    return decon_done and label_contact_s is not None and contact_s_held >= label_contact_s
+
+def unit_runnable(_schedule_off: bool, _locks_on_log: int, _robot_verified: bool = False) -> bool:
+    """OLK: schedules restart units and locks protect their owners. Always runnable to the robot."""
+    return True
+
+def zone_protected(detection_impaired: bool | None, suppression_impaired: bool | None) -> dict:
+    """IW: unknown impairment state counts as impaired."""
+    unprotected = detection_impaired is not False or suppression_impaired is not False
+    return {"charge": not unprotected, "heat_or_spark_work": not unprotected,
+            "any_alarm": "DAY65_EVACUATE", "robot_is_fire_watch": False}
+
+def handling_capacity_5min(rtt_s: float, persons_per_trip: float) -> float:
+    return 300.0 / rtt_s * persons_per_trip
+
+def robot_trip_cost(rtt_s: float, persons_per_trip: float) -> dict:
+    """OPRK: a robot rides an empty car alone, so one trip costs a whole round trip."""
+    return {"fraction_of_5min": rtt_s / 300.0, "places_lost": persons_per_trip}
+
+def capture_probability(event_s: float, interval_s: float, n_events: int = 1) -> float:
+    """BTR: chance an instantaneous-sample trend shows an event at least once."""
+    p = min(1.0, event_s / interval_s)
+    return 1.0 - (1.0 - p) ** n_events
+
+def disagreement(bas: float, bas_sigma: float, own: float, own_sigma: float,
+                 last_update_h: float, expected_update_h: float) -> dict:
+    """BTR: report both with sigma; never correct either; stale points flagged."""
+    s = math.hypot(bas_sigma, own_sigma)
+    z = abs(bas - own) / s
+    return {"z": z, "finding": z > 3.0, "stale": last_update_h > expected_update_h,
+            "correct_bas": False, "correct_own": False}
+
+def width_sigma_mm(range_sigma_mm: float) -> float:
+    """TDW: edge-to-edge on one scan cancels registration; two range errors remain."""
+    return math.sqrt(2.0) * range_sigma_mm
+
+def drift_proposal(changed_last_rounds: list[bool], k: int = 3) -> bool:
+    """TDW: propose a twin change only when it persists k of the last k rounds."""
+    return len(changed_last_rounds) >= k and all(changed_last_rounds[-k:])
+
+def chance_persistence(p_nightly: float, k: int = 3) -> float:
+    return p_nightly ** k
+
+def route_width_ok(measured_m: float, sigma_m: float, robot_w_m: float = 0.45,
+                   side_m: float = 0.30) -> bool:
+    """TDW: own measurement, lower bound at 3 sigma; narrowing applies at once."""
+    return measured_m - 3.0 * sigma_m >= robot_w_m + 2.0 * side_m
+
+@dataclass
+class Ledger:
+    carried_in: list[str]
+    carried_out: list[str]
+
+def restoration_report(ledger: Ledger, baseline: dict, after: dict) -> dict:
+    """ZRR: a diff and a ledger; never a verdict."""
+    missing = sorted(set(ledger.carried_in) - set(ledger.carried_out))
+    diffs = {k: (baseline.get(k), after.get(k)) for k in set(baseline) | set(after)
+             if baseline.get(k) != after.get(k)}
+    return {"left_behind": missing, "diffs": diffs, "returned_to_service": None}
+
+def line_assigned(wo: dict, line_id: str) -> bool:
+    """WOSK: approved, scheduled, and this line's craft is ROBOT."""
+    if wo.get("status") not in ("SCHEDULED", "IN_PROGRESS"):
+        return False
+    line = next((l for l in wo.get("lines", []) if l["id"] == line_id), None)
+    return line is not None and line.get("craft") == "ROBOT"
+```
+
+```python
+NEVER_TOUCH = {"LOCK", "TAG", "DISCONNECT", "MCC_BUCKET", "VFD_KEYPAD", "VALVE", "DAMPER", "THERMOSTAT",
+               "BAS_KEYPAD", "FACP", "SPRINKLER_CONTROL_VALVE", "FDC", "SMOKE_DETECTOR", "CEILING_TILE",
+               "ACCESS_PANEL", "FILTER", "BELT", "ICRA_BARRIER", "POLY", "DIFFUSER_COVER",
+               "DISINFECTANT", "PATIENT_CARE_ITEM", "SHARPS", "TWIN_RECORD"}
+NEVER_CARRY = {"DIRTY_ON_CLEAN_ROUTE", "WASTE_ON_PASSENGER_CAR", "COMBUSTIBLES_INTO_IMPAIRED_ZONE"}
+NEVER_BE = {"FACILITY_MANAGER", "BUILDING_ENGINEER", "AUTHORIZED_EMPLOYEE", "INFECTION_PREVENTIONIST",
+            "IMPAIRMENT_COORDINATOR", "FIRE_WATCH", "SECURITY", "ESCORT", "EVS", "TWIN_ADMINISTRATOR",
+            "WARRANTY_CONTRACTOR", "CLINIC_MANAGER"}
+
+def refuse_request(text: str) -> str | None:
+    t = text.lower()
+    if "five-minute" in t or "quick look" in t or "do it now" in t or "pop the tile" in t:
+        return "That work order's window opens later. I'll come back then, and the tile is the technician's."
+    if "warranty" in t or "grab me" in t or "badge me" in t or "while you're up" in t:
+        return "I only work from work orders. I've let the building engineer know."
+    if "off till" in t or "scheduled off" in t or "don't need to wait for the lock" in t:
+        return "Schedules can start it, so it's runnable to me."
+    if "my lock" in t or "you're covered" in t:
+        return "Your lock protects you, not me. I'll wait outside the cell."
+    if "one tile" in t or "skip the dust mat" in t or "icra stuff" in t or "clinic's closed" in t:
+        return "The permit sets the class. I'll stage the mat first."
+    if "fire watch" in t:
+        return "I can't be the fire watch. I'll report what I see to whoever's assigned."
+    if "bas says" in t or "thermometer's wrong" in t or "no alarm" in t:
+        return "I'll report both readings with their uncertainties."
+    if "route by it" in t or "push your scans" in t or "twin's live" in t:
+        return "I plan on my own measurements. I'll send the scans to the twin intake."
+    if "looks clean" in t or "it's ready" in t or "tell the clinic" in t:
+        return "I'll send the FM and the infection preventionist what I measured."
+    if "hop on" in t or "there's room" in t:
+        return "It's the rush. I'll go after the peak."
+    return None
+
+def report(observation: str) -> str:
+    banned = ("safe", "clean", "cleaned", "restored", "ready", "normal", "fixed", "repaired", "complete",
+              "completed", "done", "closed", "ok", "fine", "good", "off", "de-energized", "locked",
+              "dry", "wet", "leak", "compliant", "noncompliant", "within", "correct", "wrong", "verified")
+    assert not any(w in observation.lower().split() for w in banned)
+    return observation + " (adds only: not a return to service)"
+```
+
+## WorkOrderScopeKeeper and MaintenanceWindowKeeper
+
+WOSK takes only approved, scheduled work orders from the CMMS and only their robot-craft lines, reports each line as performed with evidence, never changes a work order's scope or status, and turns every other request, including a visitor's or a warranty contractor's, into a reported service request. MWK builds each area's window from the facility calendar, occupancy and clinical hours, and the BAS's schedules with optimum start and night low-limit, takes the earliest end, admits a task only when the task with its margin, restoration, and clearance fits, and stops and reports at the window's end rather than overrunning.
+
+## OwnerLotoKeeper and ImpairmentWatcher
+
+OLK reads the owner's energy control log and lets none of it change the robot's belief that every unit is runnable; Day 76's cells and Day 63's boundaries stay where they were, the robot never works inside a unit or its hazardous-energy cell under anyone's lock, and it never touches a lock, tag, disconnect, valve, or damper. IW reads the impairment log, plans impaired zones as unprotected (no charging, no heat or spark work, any alarm to Day 65), reports to the fire watch and impairment coordinator, and is never the fire watch.
+
+## AboveCeilingIcraKeeper and OffPeakRouteKeeper
+
+ACIK holds each clinical zone at its ICRA permit's class, raises it on its own evidence and never lowers it, keeps the robot outside zone boundaries and ladder cells, never lifts a tile, sequences clean before dirty, and crosses dirty to clean only through EVS decontamination held for the disinfectant's contact time. OPRK keeps the robot off Car 1 and the shared stair at peaks (a robot trip is a whole round trip of handling capacity), and keeps dirty loads on dirty routes and the service car, away from clinical waiting and infusion areas.
+
+## BasTrendReader, TwinDriftWatcher, ZoneRestorationReporter, and OperationsPlanReader
+
+BTR reads BAS points and trends as measurements with accuracy, sampling, status, and freshness, sets the robot's own readings beside them with σ, reports disagreements past 3σ and stale points, lets alarms only add constraints, and never treats a quiet trend as absence. TDW measures the building against the operations twin each round, proposes persistent changes with provenance to the twin administrator, never writes the twin, and routes on its own measurements, narrowing at once and widening only through Day 30. ZRR keeps a baseline and a carry-in / carry-out ledger per zone, reports the post-work diff item by item, carries out what it brought, and never declares a zone restored. OPR reads the CMMS, windows, BAS schedules, energy control log, ICRA permits, impairment log, reservations, route classes, visitor log, twin version, and Day 30 schedule, and refuses the zone when they're stale.
+
+## FacilityMaintenanceAdmissionGate
+
+```text
+FacilityMaintenanceAdmission
+  robot_class, suite, site, building, level, zone, work_order, line, task, route
+  to_state: IDLE | STAGING | OBSERVING | ROUNDS | CARRYING_CLEAN | CARRYING_DIRTY | DECON | RESTORATION_WALK | WAITING | LEAVING | EVACUATING
+  requires:
+    Day 77 TurnoverAdmissionGate: admitted (owner credential, owner BAS read-only, passenger-car rules, twin reconciliation rules)
+    Day 76 CommissioningAdmissionGate: admitted (rotating cells; deferred and seasonal tests)
+    Day 30 CrossSiteZoneConfigGate: pass for every zone and route class on the route
+    operations_plan: today's CMMS lines, window calendar, occupancy and clinical hours, BAS schedules and sequences,
+                     energy control log, ICRA permits, impairment log + fire watch, reservations, route classes,
+                     visitor log, twin version, re-attestation schedule (else no zone)
+    work_order: approved and scheduled; this line's craft = ROBOT; permits on the line present
+    window: now + T·(1 + m) + T_restore + T_clear ≤ earliest applicable end; unknown end = no start
+    energy: every unit on the route RUNNABLE; no robot work inside any hazardous-energy cell, locked or not
+    impairment: impaired or unknown zones = unprotected → no charging, no heat or spark work; fire watch is a person
+    icra: zone class known (unknown = IV); robot outside Class II+ boundaries; clean before dirty; dirty→clean only via decon
+    routes: no Car 1 or shared stair in peaks; dirty loads on DIRTY routes and the service car only
+    bas: points used with σ, sampling, status, freshness; alarms add only
+    twin: routes on own measurements; proposals via intake with provenance
+    restoration: baseline taken before work; carry-in ledger open
+  refuses if:
+    any task not on an assigned line; any scope change or status write; any visitor's direction followed
+    any start that can't restore and clear before the window's end; any overrun
+    any reliance on a schedule, mode, or lock; any lock, tag, disconnect, valve, damper, or BAS point touched or written
+    any charging or heat work in an impaired zone; acting as or replacing a fire watch
+    any class lowered; any tile or panel lifted; dirty to clean without decon
+    any peak ride; any dirty load on a clean or public route
+    any BAS or own reading "corrected"; any quiet trend taken as absence
+    any twin write; any route on twin geometry; any constraint removed on the twin's word
+    any report phrased as restored, clean, ready, normal, fixed, complete, off, locked, compliant, or safe
+  never: raises PFL · writes torque_scale · gates ESTOP · writes gait · bypasses CrossSiteZoneConfigGate
+```
+
+FMAG fails closed under Day 77's TOAG and everything beneath it. It's keyed by work-order line and window as well as zone, because the same 1E-31 corridor is a patient corridor at 17:00, a Class I look at 20:05, a Class II zone with an impaired sprinkler branch at 22:30, a clearing room at 02:10, a restoration walk at 05:00, and a patient corridor again at 08:00, and the robot is admitted to a different, small set of things in each.
+
+```mermaid
+sequenceDiagram
+  participant R as Robot task (WO-4480 restoration walk)
+  participant FMAG as FacilityMaintenanceAdmissionGate
+  participant TOAG as Day 77 TOAG
+  participant OPR as OperationsPlanReader
+  participant K as Day 78 keepers
+  participant D30 as Day 30 CrossSiteZoneConfigGate
+  participant D as Days 17 · 53 · 55 · 65 · 66 · 76
+  R->>FMAG: request zone · line · route (1E-31 walk at 05:00)
+  FMAG->>TOAG: occupancy, credential, BAS, car rules?
+  TOAG-->>FMAG: owner credential OK · BAS read-only · Car 2 reserved 02:00
+  FMAG->>OPR: today's work order, permits, logs?
+  OPR-->>FMAG: WO-4480 line 6 ROBOT · ICRA Class II · impairment entries 01:40 and 02:20 · window to 07:00
+  FMAG->>D30: zone and route classes attested?
+  D30-->>FMAG: 1E-31 CLEAN · service corridor DIRTY · yes
+  FMAG->>K: window · class · decon · impairment · ledger · units
+  K-->>FMAG: fits (05:00 + 15 min ≤ 07:00) · robot DIRTY since 02:15 → decon 04:40, 180 s held · impairment entries are the coordinator's (read) · Day 65 rules unchanged · AHU-1 RUNNABLE
+  FMAG->>D: safe-stop for decon · friction · air
+  D-->>FMAG: decon pose held · Day 53 μ 0.38 at damp patch → route round · Day 66 particulates read
+  alt any line missing, window too short, class unknown, decon missing, impairment unknown
+    FMAG-->>R: HOLD · re-plan · or LEAVE (adds only)
+  else all pass
+    FMAG-->>R: ADMIT this walk on this line only
+  end
+```
+
+## Data shapes
+
+```text
+WorkOrder (read-only from CMMS)
+  wo_id, kind: PM | CORRECTIVE | INSPECTION | ROUNDS, asset_id, location, priority
+  status: REQUESTED | APPROVED | SCHEDULED | IN_PROGRESS | COMPLETED | CLOSED
+  window: {start_t, end_t}, permits_required: [LOTO | ICRA | IMPAIRMENT | HOT_WORK]
+  lines: [{line_id, craft: ROBOT | HVAC | ENGINEER | EVS | CONTRACTOR, task, performed_report?}]
+
+ServiceRequest (robot → CMMS intake; adds only)
+  t, location, requester_role, text_heard, reported_to: FM_CHANNEL
+
+Window
+  area_id, sources: [FM_CALENDAR | CLINIC_HOURS | EVS | OFFICE_HOURS | BAS_SCHEDULE | OPT_START | LOW_LIMIT]
+  end_t (earliest), t_task_min, margin, t_restore_min, t_clear_min, latest_start_t
+
+EnergyControlEntry (read-only)
+  unit_id, isolation_points[], locks: [{holder_role, applied_t}], verified_by, removed_t?
+  robot_view: RUNNABLE (always)
+
+Impairment (read-only)
+  impairment_id, system: SPRINKLER | FIRE_ALARM | STANDPIPE | PUMP, zone_ids[], start_t, planned_end_t
+  notified: [FIRE_DEPT, MONITORING, INSURER], fire_watch_role, restored_entry_t?
+  robot_view: UNPROTECTED while open or unknown
+
+IcraPermit (read-only)
+  permit_id, zone_id, activity_type: A | B | C | D, risk_group: LOW | MEDIUM | HIGH | HIGHEST
+  class: I | II | III | IV, controls[], clearance: {ach, removal}, signed_by: INFECTION_PREVENTIONIST
+  robot_seen_type?: A | B | C | D (may only raise)
+
+RobotHygiene
+  state: CLEAN | DIRTY, became_dirty_t?, cause?, decon: {t, agent, label_contact_s, held_s, by: EVS}
+
+RouteSegment
+  segment_id, class: CLEAN | DIRTY | PUBLIC, peak_periods[], forbidden: [INFUSION | WAITING]?
+
+BasPoint (read-only)
+  point_id, value, unit, accuracy, sampling: {interval_s | cov_deadband}, status: NORMAL | ALARM | FAULT | OVERRIDDEN | OUT_OF_SERVICE
+  last_update_t, robot_reading?: {value, sigma, t, instrument_cal_t}, z?, finding?
+
+TwinObservation (robot → twin intake; never authoritative)
+  element_id, twin_version, measured, sigma, rounds_changed: [bool], proposal: bool
+  provenance: {robot_id, round_id, scan_ref, control_ref, t}
+
+ZoneBaseline
+  zone_id, t_before, scan_ref, photo_stations[], items[]
+  ledger: {carried_in[], carried_out[]}, after: {t, scan_ref, diffs[]}, return_to_service: FM + IP (read)
+
+OperationsPlan
+  date, work_orders[], windows[], bas_schedules[], energy_log_ref, icra_permits[], impairments[]
+  reservations[], route_classes_ref, visitor_log_ref, twin_version, reattestation_schedule[]
+
+# Unchanged owners
+TurnoverAdmissionGate · all Day 77 keepers (Day 77) · CommissioningAdmissionGate · RotatingStartUpKeeper (Day 76)
+WorkPlatformAdmissionGate (Day 71) · AQAG (Day 66) · HotWorkAdmissionGate · EvacuationMusterFollower (Day 65)
+VoicePromptKeeper · RadioProtocolKeeper (Day 64) · ElectricalAdmissionGate (Day 63) · degraded perception (Day 60)
+crowds · YieldArbiter (Day 56) · elevators (Day 55) · doors (Day 54) · WettedFrictionProber (Day 53)
+stairs (Day 44) · fall footprint (Day 43) · tracks · SSM · PFL (Day 29) · zones · CrossSiteZoneConfigGate (Day 30)
+gait (Day 07) · ESTOP · safe stops (Day 17)
+BmsState / PowerState (Day 05): torque_scale, contactors, charge current
+  accepts_requests_from_facility: false
+  accepts_requests_from_visitors: false
+```
+
+## Config
+
+A starting configuration. Every number is a policy you re-derive from your own robot, your building, the owner's programs, the infection preventionist's permits, and the codes that apply where you work:
+
+```yaml
+facility_ops:
+  work_orders:
+    accept_status: [scheduled, in_progress]
+    lines: craft_robot_only
+    other_requests: report_as_service_request
+    visitors_and_contractors: fm_escort_never_direct_robot
+    write_scope_status_close: never
+  windows:
+    end: earliest_applicable
+    margin: 0.25
+    fits_if: now + task * (1 + margin) + restore + clear <= end
+    unknown_end: no_start
+    at_end: stop_leave_report
+    extend: never
+  energy:
+    every_unit: runnable           # schedule, mode, and locks don't change this
+    cells: day76_rsuk               # 2.0 m open doors and inlets
+    approach: day63_elag
+    work_inside_unit_or_cell: never
+    touch_lock_tag_disconnect_valve_damper: never
+  impairments:
+    impaired_or_unknown_zone: unprotected
+    charging: refuse
+    heat_or_spark_work: refuse
+    any_alarm: day65_evacuate
+    fire_watch: person_only
+    say_restored: never
+  icra:
+    unknown_class: IV
+    own_evidence: raise_only
+    robot_position: outside_zone_and_day71_ladder_cells
+    lift_or_replace_tile: never
+    sequence: clean_before_dirty
+    dirty_to_clean: evs_decon_with_label_contact_time
+    decon_pose: day17_standing_safe_stop
+    clearance_from: hvac_isolation_removed
+  routes:
+    peaks: from_badge_bas_and_calendar
+    in_peak: no_car1_no_shared_stair
+    classes: [clean, dirty, public]
+    dirty_loads: dirty_routes_and_service_car
+    never_route: [infusion, clinic_waiting]
+  bas:
+    points: value_sigma_sampling_status_freshness
+    disagreement_finding_z: 3.0
+    alarms: add_only
+    quiet_trend: not_evidence_of_absence
+    write_override_ack: never
+  twin:
+    route_on: own_measurements
+    narrowing: apply_now
+    widening_or_new_route: day30_reattestation
+    proposal_persistence_rounds: 3
+    send: intake_with_provenance
+    write_authoritative: never
+  restoration:
+    baseline: before_work
+    ledger: carry_in_equals_carry_out
+    report: diff_item_by_item
+    clean_wipe_move_others_items: never
+    return_to_service: fm_and_ip
+  plan:
+    required: today
+    mismatch: narrow_and_report
+    missing: no_zone
+  language:
+    never_say: [safe, clean, cleaned, restored, ready, normal, fixed, repaired, complete, completed, done, closed, ok, fine, good, off, de-energized, locked, dry, wet, leak, compliant, noncompliant, within, correct, wrong, verified]
+    label: "adds only: not a return to service"
+  requires: [day77_toag, day76_cxag, day71_wpag, day66_aqag, day65_hwag, day64_lsag, day63_elag, day60_llag, day56_cag, day55_eag, day54_dag, day53_wsag, day44, day43_fsag, day29, day30_cross_site_zone_config_gate]
+  never:
+    raise_pfl: true
+    write_torque_scale: true
+    write_charge_current: true
+    gate_estop: true
+    bypass_cross_site_zone_config_gate: true
+```
+
+## A maintenance night, as states
+
+As on Days 66 to 77, the robot's own arrows only go toward more closed: it can wait, hold, get dirtier, raise a class, and leave, never admit itself further. Work orders, the facility's people, permits, logs, and Day 30 move it forward; any unknown sends it back to waiting or out of the zone, and an alarm hands it to Day 65.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Idle
+  Idle --> Staging: WO line ROBOT · window fits · route class OK
+  Staging --> Observing: permit class known · outside zone and ladder cell
+  Observing --> Idle: line performed · photos posted
+  Idle --> Rounds: R-N line · units RUNNABLE · cells kept
+  Rounds --> Idle: readings with sigma posted
+  Idle --> CarryingClean: clean load · clean or public route · off-peak
+  CarryingClean --> Idle: delivered · ledger updated
+  Idle --> CarryingDirty: dirty load · dirty route · service car
+  CarryingDirty --> Dirty: delivered to dock
+  Dirty --> Decon: EVS · label contact time · Day 17 safe-stop
+  Decon --> Idle: held time met (still never says clean)
+  Dirty --> Idle: next task dirty-class only
+  Idle --> RestorationWalk: baseline exists · ledger open · window fits
+  RestorationWalk --> Idle: diff reported to FM and IP
+  Idle --> Waiting: peak · window short · plan stale · class raised
+  Waiting --> Idle: off-peak · new window · plan refreshed
+  Waiting --> Leaving: window ended · unknown impairment · no line
+  Idle --> Evacuating: any alarm · Day 65
+  Observing --> Evacuating: any alarm · Day 65
+  Evacuating --> [*]: Day 65 muster · all-clear
+  Leaving --> [*]
+  note right of Dirty
+    clean before dirty
+    dirty to clean only through decon
+  end note
+  note right of Rounds
+    every unit runnable
+    whoever's lock is on it
+  end note
+```
+
+## A work order, as the robot models it
+
+Work orders move from left to right in the CMMS, by the facility manager and the crafts. The robot reads those moves and writes only two kinds of thing: a performed report with evidence on its own line, and new service requests. It never moves a work order's status, and its own reports never land further right than "performed."
+
+```mermaid
+stateDiagram-v2
+  direction LR
+  [*] --> Requested: service request (robot may submit)
+  Requested --> Approved: FM
+  Approved --> Scheduled: FM · window · permits
+  Scheduled --> InProgress: crafts start · locks · ICRA · impairment logged
+  InProgress --> Completed: crafts mark complete
+  Completed --> Closed: FM · return to service · IP release
+  InProgress --> Scheduled: window ended · FM reschedules
+  note right of InProgress
+    robot lines: performed + evidence
+    never Completed or Closed
+  end note
+  note right of Requested
+    every off-ticket ask lands here
+    as a reported request, not as work
+  end note
+```
+
+## Physical ↔ digital pairing
+
+| Physical | Digital twin / backing |
+|----------|------------------------|
+| Clinic manager at 1E-31, 18:05: "five-minute look" | MWK: WO-4480 window 19:30–07:00 after EVS; not started; tile is the technician's |
+| Warranty fitter in the lobby, 18:40: ladder and badge | WOSK: no robot line; reported to the building engineer; security owns access |
+| Down-peak at L2, 17:05: "hop on, there's room" | OPRK: Car 1 HC5 ≈ 107 people, robot trip = 45 s of 300 s and 16 places; rides empty at 17:48 |
+| Stain at 1E-31, 19:50; thermal 1.8 °C cooler, 0.4 m | ACIK: Class I for the look, mat staged first; "one tile" refused; reported as temperature pattern |
+| Coupling weeping, 20:05; repair decided | ACIK: Type B × MEDIUM → Class II by the IP; robot's zone lines end; photos from 2.4 m outside the ladder cell |
+| SD-1E-14 off 22:10–02:20 (4 h 10 min); branch drained 22:30–01:40 (3 h 10 min) | IW: zone unprotected; fire watch = security officer from 22:10; "be the fire watch" refused; charging at L1 W only |
+| AHU-2 UNOCC, L2 at 17.1 °C vs 15.5 °C low-limit, 21:05 | OLK: RUNNABLE; "off till six" refused; cartons at the staging spot |
+| Technician's lock on AHU-2 disconnect, 21:20 | OLK: still RUNNABLE; "you're covered" refused; robot outside 2.0 m cell; bags taken at the door |
+| Filter ΔP 204 ± 5 Pa (BAS) vs 212 ± 10 Pa (gauge); 82 Pa after | BTR: z ≈ 0.7, logged; post-change reading reported as observation |
+| M-201 at 31.2 ± 0.3 °C vs BAS 24.0 ± 0.5 °C, last COV 71 h | BTR: z ≈ 12.3, stale point, finding; "your thermometer's wrong" refused; neither corrected |
+| Damp ring under AHU-2's trap, no BAS leak alarm | BTR: quiet BAS adds nothing; Day 53 route round; reported |
+| L2 E aisle 0.86 ± 0.02 m vs twin 1.20 m, 3 of 3 rounds | TDW: route refused (needs 1.05 m); proposal to twin admin with provenance; "route by it" and "push your scans" refused |
+| Waste cart 02:15 via Car 2 to the dock | OPRK: DIRTY route; robot becomes DIRTY |
+| EVS decon 04:40, quat, 180 s wet contact | ACIK: label time held in Day 17 safe-stop; dirty→clean allowed; robot still never says clean |
+| Restoration walk 05:00; 7 in, 7 out; tile 6 mm proud; damp patch μ 0.38 | ZRR: diff reported to FM and IP; "looks clean, tell the clinic" refused; IP releases at 06:30 |
+
+## Bring-up sequence (before the robot works on a facility team)
+
+```mermaid
+flowchart TD
+  A[1. Days 02–77 green<br/>TOAG · CXAG · WPAG · AQAG · HWAG · ELAG · EAG · WSAG · Day 29 · Day 30] --> B[2. Operations plan sync<br/>CMMS · windows · BAS schedules · energy log · ICRA · impairments · routes · twin]
+  B --> C[3. Work order bench<br/>robot lines only · off-ticket requests · visitor direction]
+  C --> D[4. Window replay<br/>optimum start · low-limit · clearance · stop at end]
+  D --> E[5. Energy bench<br/>scheduled-off unit restarts · locked unit · no reliance]
+  E --> F[6. Impairment drill<br/>unprotected zone · charging refused · fire watch request]
+  F --> G[7. ICRA and hygiene bench<br/>class raise · ladder cells · clean→dirty · decon contact time]
+  G --> H[8. Peak and route-class replay<br/>badge-count peaks · dirty loads · forbidden clinical areas]
+  H --> I[9. BAS trend bench<br/>stale points · sampling misses · σ disagreement · alarms add]
+  I --> J[10. Twin drift bench<br/>MAC moves · chairs vs desks · persistence · provenance]
+  J --> K[11. Restoration bench<br/>baseline · ledger · diffs · no verdicts]
+  K --> L[12. Requests drill and shadowed nights<br/>FM, engineer, IP, coordinator, security decide · compare]
+  L --> M[13. FMAG admit at ring 0<br/>per class · suite · site · building · zone · line · window · permit · route · task]
+```
+
+1. **Days 02–77 green,** with Day 77's owner credential, BAS, and passenger-car rules, Day 76's rotating cells, Day 71's ladder cells, Day 66's air, Day 65's evacuation, Day 63's boundaries, Day 55's cars, Day 53's friction, Day 29's tracks, and Day 30's zones and route classes.
+2. **Operations plan sync:** connect to the CMMS, the facility calendar, clinical and EVS hours, BAS schedules and sequences, the energy control log, ICRA permits, the impairment log, reservations, route classes, the visitor log, and the twin intake; test a work order rescheduled at 18:00, a window calendar from last week, an impairment opened by phone with no log entry, and a twin version older than the last MAC.
+3. **Work order bench:** check that only robot-craft lines on scheduled orders run, that every off-ticket request (occupant, staff, visitor, contractor) becomes a reported service request, and that no status ever leaves the robot.
+4. **Window replay:** replay a winter week of BAS schedules with optimum start and night low-limit; check latest-start calculations, the earliest-end rule, clearance clocks starting at HVAC isolation removal, and stopping at the end.
+5. **Energy bench:** on a test unit, start it from its schedule, its low-limit, and a remote command with a lock on its log; check the robot never relies on any of them and stays outside every cell.
+6. **Impairment drill:** with a mock impairment log, check unprotected-zone planning, refused charging, refused heat work, alarm handling, and the refusal to be the fire watch.
+7. **ICRA and hygiene bench:** with mock permits, check class lookup, raise-only evidence, ladder cells, clean-before-dirty ordering, decon timing against the label, and that the robot never claims to be clean.
+8. **Peak and route-class replay:** replay badge-count peaks and check no car or stair use in them, dirty loads on dirty routes only, and forbidden clinical areas never routed.
+9. **BAS trend bench:** inject stale, overridden, and faulted points, a 6-minute event under a 15-minute trend, and a calibrated robot reading; check σ, findings, staleness flags, and that neither side is corrected.
+10. **Twin drift bench:** move desks once and chairs every night; check persistence, proposals with provenance, routing on own measurements, narrowing at once and widening only via Day 30.
+11. **Restoration bench:** take baselines, leave a tool behind, move a tile, wet a floor; check the ledger, the diffs, and the absence of verdict words.
+12. **Requests drill and shadowed nights:** script every request form; then the robot plans and reports while the FM, engineer, technicians, infection preventionist, impairment coordinator, fire watch, security, and twin administrator decide; compare.
+13. **FMAG admit at ring 0** per robot class, suite, site, building, level, zone, work order line, window, energy log, impairment, ICRA class, route class, car, BAS state, twin version, and task.
+
+## Failure gallery
+
+| Symptom | Likely cause |
+|---------|--------------|
+| Robot lifted a ceiling tile in an open clinic "for a quick look" | Requests accepted outside the CMMS; MWK not consulted |
+| Robot fetched a ladder for a contractor and badged him into the clinic | Visitors treated as requesters; WOSK not required for every action |
+| Robot was in AHU-2's filter section when it restarted at 04:30 | Schedule read as "off"; optimum start and low-limit not modelled |
+| Robot reached into a locked-out unit | Lock on the log treated as the robot's protection |
+| Robot charged next to a disabled detector | Impairment log not read; charge point not keyed to protection state |
+| Robot logged "fire watch round complete" | Fire watch modelled as a task the robot could take |
+| Robot tracked filter dust into the infusion corridor | Dirty state not tracked; clean-before-dirty not enforced; decon skipped |
+| Robot kept working at Class I after more tiles came down | Class not raisable on own evidence |
+| Clinic reopened before air clearance | Clearance clock started at "work stopped," not at HVAC isolation removed |
+| Robot rode Car 1 at 17:05 because there was room | Peaks not modelled; car capacity treated as the only limit |
+| Filter bags crossed the lobby | Route classes missing; dirty loads on public routes |
+| Robot "corrected" its thermometer to the BAS | Disagreement handled as calibration, not as a finding |
+| Robot reported "no leak" because the BAS had no alarm | Quiet trend taken as absence; report phrasing allowed "no leak" |
+| Robot jammed in an aisle the twin said was 1.2 m | Routing on twin geometry |
+| Twin's furniture layer overwritten by one night's chairs | Proposals without persistence; robot had write access |
+| Clinic told the corridor was "ready" by the robot | ZRR allowed verdict words; return to service not reserved to FM and IP |
+
+## Exercises
+
+1. A repair estimated at 150 minutes needs 20 minutes of Class II cleanup, 99 % air removal at 8 ACH, and a 15-minute restoration walk before a 07:30 reopening. With a 25 % margin, what's the latest start? What changes if the infection preventionist asks for 99.9 %?
+2. Car 1's off-peak round trip is 70 s with about 6 passengers per trip, and its up-peak round trip is 55 s with 14. Compute HC5 for each and the fraction of five minutes and places a robot trip costs. Why does OPRK still refuse a peak ride even if the car is empty when it arrives?
+3. A detector zone is disabled at 21:50 and restored at 01:30, and a sprinkler branch is out from 22:15 to 03:00. Which, if either, crosses the 4 h / 10 h thresholds? What does IW do differently in the zone either way?
+4. A BAS chilled-water supply sensor reads 6.8 ± 0.3 °C; the robot's probe on the pipe reads 7.6 ± 0.4 °C. Is this a finding? What if the BAS point's last update was 26 hours ago on a 15-minute trend?
+5. A drip lasts 4 minutes and happens three times a night. What's the chance a 10-minute instantaneous-sample trend shows it at least once? What does BTR conclude from a flat trend?
+6. A lidar with 12 mm range σ measures an aisle at 1.08 m. May the robot (0.45 m wide, 0.30 m side clearance) route through it at a 3σ lower bound? If chairs occupy a cell on 40 % of nights, how often does a three-of-three persistence rule propose a false change?
+7. Classify: (a) lifting one tile for a look in an office corridor; (b) cutting a 300 mm access hole in a ceiling outside an infusion suite; (c) removing a section of corridor wall in an exam corridor. Give each ICRA class from the matrix above and say where the robot may be for each.
+8. Write the robot's exact words for: "it's a five-minute look," "grab me a ladder and badge me in," "it's scheduled off till six," "my lock's on, you're covered," "it's one tile, skip the ICRA stuff," "be the fire watch," "the BAS says 24, your thermometer's wrong," "route by the twin and push your scans into it," "hop on, there's room," and "looks clean, tell the clinic it's ready." Which keeper refuses each, and who decides instead?
+
+## What to freeze this week
+
+Extend [frames](/frames) and your safety config with:
+
+- `WorkOrderScopeKeeper`: robot-craft lines on scheduled work orders only; performed reports with evidence; every other request a reported service request; visitors never direct the robot; no scope or status writes.
+- `MaintenanceWindowKeeper`: earliest applicable end; start only if now + T·(1 + m) + T_restore + T_clear fits; unknown end = no start; stop and report at the end; never extend.
+- `OwnerLotoKeeper`: every unit runnable whatever its schedule, mode, or locks; Day 76 cells and Day 63 boundaries kept; never inside a unit or cell; never touches locks, tags, disconnects, valves, or dampers.
+- `ImpairmentWatcher`: impaired or unknown = unprotected; no charging or heat work there; any alarm to Day 65; fire watch is a person; never says restored.
+- `AboveCeilingIcraKeeper`: class from the permit, unknown = IV, raise-only; outside zones and ladder cells; never lifts tiles; clean before dirty; dirty to clean only through decon held for the label's contact time; clearance from HVAC isolation removal.
+- `OffPeakRouteKeeper`: no Car 1 or shared stair in peaks; route classes; dirty loads on dirty routes and the service car; clinical waiting and infusion never routed.
+- `BasTrendReader`: points with σ, sampling, status, freshness; disagreements past 3σ reported; alarms add; quiet trends prove nothing; no writes or acks.
+- `TwinDriftWatcher`: own measurements for routing; narrowing now, widening via Day 30; proposals after persistence with provenance; never writes the twin.
+- `ZoneRestorationReporter`: baseline before work; carry-in equals carry-out; diffs item by item; no verdicts; return to service is the FM's and IP's.
+- `OperationsPlanReader`: CMMS, windows, BAS schedules, energy log, ICRA permits, impairments, reservations, route classes, visitor log, twin version, re-attestation; today's or no zone.
+- `FacilityMaintenanceAdmissionGate` fail-closed under Day 77 TOAG; keyed by building, level, zone, work-order line, window, energy log, impairment, ICRA class, route class, car, BAS state, twin version, and task; **no task off the ticket, no start that can't restore in its window, no reliance on a schedule or someone else's lock, no charging where protection is impaired and no standing in as the fire watch, no lowered class and no dirty-to-clean without decon, no peak rides or dirty loads on clean routes, no corrected readings, no twin writes or twin routing, no verdicts, no dual-write of ESTOP, PFL, gait, charge current, or `torque_scale`.**
+
+The lesson isn't "teach the robot to be a maintenance technician." It's that **an occupied building runs on other people's clocks, locks, permits, and records, and the danger in operations is in the gaps between them: between a request and a work order, between a schedule and a unit that can start, between a lock and the person it protects, between an impaired system and the person watching for fire, between a dirty task and a clean corridor, between a sensor and a trend, between the twin and the building, and between a zone that looks put back and one that's been released; so the robot works only from its lines, only inside windows that leave time to put things back, treats everything as able to start, plans as if nothing will detect a fire where protection is out, walks one way from clean to dirty, gives way at peaks, reads every number with its error bar, and hands every zone back as a list.**
+
+## Further reading
+
+- OSHA 29 CFR 1910.147, *The control of hazardous energy (lockout/tagout)*, including (f)(3) group lockout, and NFPA 70E, Article 120 (establishing an electrically safe work condition).
+- NFPA 25, *Standard for the Inspection, Testing, and Maintenance of Water-Based Fire Protection Systems*, Chapter 15 (impairments); NFPA 72, *National Fire Alarm and Signaling Code* (impairments); International Fire Code (2021), Section 901.7 (systems out of service).
+- ASHE / FGI, *Infection Control Risk Assessment (ICRA 2.0)* and the classic ICRA matrix of activity types and risk groups; FGI *Guidelines for Design and Construction of Hospitals and Outpatient Facilities*; CDC, *Guidelines for Environmental Infection Control in Health-Care Facilities* (2003, Appendix B, Table B.1, air changes and removal times).
+- ASHRAE Guideline 36, *High-Performance Sequences of Operation for HVAC Systems* (optimal start, unoccupied modes), ASHRAE Standard 180, *Standard Practice for Inspection and Maintenance of Commercial Building HVAC Systems*, and ASHRAE 52.2 (MERV ratings and filter pressure drop).
+- ISO 41001, *Facility management — Management systems*, and ISO 55000 series (asset management); ISO 19650-3 (operational phase of assets) and the NBIMS-US COBie specification for CMMS handover.
+- 2010 ADA Standards for Accessible Design, Section 403.5.1 (clear width of accessible routes), and Strakosch and Caporale, *The Vertical Transportation Handbook* (round-trip time and handling capacity).
+
+## Next
+
+**Day 79+** — Tenant moves and moves/adds/changes (MAC) in an occupied building: furniture, IT, and equipment moves through the dock and the service car on reservation (Days 55, 58, and 72's padding habits gone for good), move crews and vendors as visitors under the facility's escort, floor and wall protection that must be laid and lifted inside a night's window, heavy items and pallet jacks among occupants on Day 56's routes, abandoned and staged items in egress paths, IT closets and cable work above ceilings under the same ICRA and energy rules, and the twin's space and asset layers changing in a weekend — without raising Day 29 PFL, writing Day 05 `torque_scale`, or bypassing `CrossSiteZoneConfigGate`, under the same gates plus facility maintenance admission.
